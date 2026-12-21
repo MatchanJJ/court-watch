@@ -11,6 +11,7 @@ Phase 0, 2026-12-21, signed out. Each site was loaded in a real Chromium browser
 | Pickle Zone Panabo | DinkHubs → `dinkhubs` | **Readable** | 2 (courts + availability) | No |
 | ATP Arena | PickleBuddy (Supabase) → `picklebuddy` | **Readable, derived** | 8 small queries | No |
 | Supreme Court | **DulaCo** → `dulaco` | **Readable, derived** | 3 | No |
+| Paddle Top (added 2026-12-22) | Custom (React + Supabase) → `paddletop` | **Readable** | 1 | No |
 
 No venue needs a browser reader. No robots.txt or terms forbids automated reading. All feeds answered a plain `fetch` with the `CourtWatch/1.0` User-Agent from a home connection. Requests from Cloudflare Worker addresses are untested until the first deploy, which matters most for Supreme Court (see below).
 
@@ -84,6 +85,20 @@ No venue needs a browser reader. No robots.txt or terms forbids automated readin
 - **Booking link:** `?date=` is ignored.
 - **Terms:** DulaCo's terms cover venues, payments and AI receipt checks, with nothing on automated access. robots.txt is Cloudflare-managed `Allow: /`, the same as PickleBuddy.
 - **Fixtures:** `supremecourt/venue.json` (trimmed to what a reader needs), `bookings.json`, `open-plays.json`.
+
+## Paddle Top — `paddletop`
+
+Added 2026-12-22 at Mark's request.
+
+- **Public slots:** yes, a booking grid on https://paddle-top-website.pages.dev/, no login. 4 courts.
+- **Feed:** Supabase RPC `POST https://ofznfywgvkwlvxzahezd.supabase.co/rest/v1/rpc/get_court_availability` with body `{"p_date":"YYYY-MM-DD"}`. The `apikey` and Bearer are the site's public publishable key from its JavaScript.
+  - Returns `{configured, hourly_rate_php, hold_duration_minutes, courts: [{court_id, court_name, slots: [{time: "HH:MM", status: "available"|"booked"|"held"|"past", price_php}]}]}`. No personal data.
+  - A GET is refused ("cannot execute UPDATE in a read-only transaction"). The function also tidies up expired holds, so it only takes POST. The site's own page makes the same call for every visitor, and the reader never creates a hold.
+  - `held` (someone mid-booking) maps to booked. `past` maps to closed.
+- **Slot length:** 60 min, 08:00 to 23:00 (closes 24:00). Prices: ₱200 before 16:00, ₱300 from 16:00 (seen 2026-12-22).
+- **Booking link:** the home page; there's no dated link.
+- **Terms:** none found. robots.txt isn't a real file: the app returns its own page for it, so there's no restriction.
+- **Fixture:** `paddletop/availability.json`.
 
 ## What this changes in the design (needs Mark's call)
 

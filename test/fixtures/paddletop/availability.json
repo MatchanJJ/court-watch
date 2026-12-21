@@ -1,0 +1,352 @@
+{
+  "courts": [
+    {
+      "slots": [
+        {
+          "time": "08:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "09:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "10:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "11:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "12:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "13:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "14:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "15:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "16:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "17:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "18:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "19:00",
+          "status": "booked",
+          "price_php": 300.0
+        },
+        {
+          "time": "20:00",
+          "status": "booked",
+          "price_php": 300.0
+        },
+        {
+          "time": "21:00",
+          "status": "booked",
+          "price_php": 300.0
+        },
+        {
+          "time": "22:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "23:00",
+          "status": "available",
+          "price_php": 300.0
+        }
+      ],
+      "court_id": "court-1",
+      "court_name": "Court 1"
+    },
+    {
+      "slots": [
+        {
+          "time": "08:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "09:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "10:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "11:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "12:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "13:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "14:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "15:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "16:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "17:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "18:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "19:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "20:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "21:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "22:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "23:00",
+          "status": "available",
+          "price_php": 300.0
+        }
+      ],
+      "court_id": "court-2",
+      "court_name": "Court 2"
+    },
+    {
+      "slots": [
+        {
+          "time": "08:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "09:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "10:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "11:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "12:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "13:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "14:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "15:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "16:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "17:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "18:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "19:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "20:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "21:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "22:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "23:00",
+          "status": "available",
+          "price_php": 300.0
+        }
+      ],
+      "court_id": "court-3",
+      "court_name": "Court 3"
+    },
+    {
+      "slots": [
+        {
+          "time": "08:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "09:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "10:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "11:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "12:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "13:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "14:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "15:00",
+          "status": "available",
+          "price_php": 200.0
+        },
+        {
+          "time": "16:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "17:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "18:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "19:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "20:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "21:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "22:00",
+          "status": "available",
+          "price_php": 300.0
+        },
+        {
+          "time": "23:00",
+          "status": "available",
+          "price_php": 300.0
+        }
+      ],
+      "court_id": "court-4",
+      "court_name": "Court 4"
+    }
+  ],
+  "message": null,
+  "configured": true,
+  "hourly_rate_php": 200.0,
+  "hold_duration_minutes": 10
+}
