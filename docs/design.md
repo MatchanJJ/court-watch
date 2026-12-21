@@ -30,7 +30,7 @@ Finding a free court in Panabo means opening five booking sites one by one, each
 
 **1. Readers and venues.** A reader knows how to read one booking platform (Rezerv, DinkHubs, PickleBuddy) or one custom site (HomeCourt). A venue is a saved entry: name, booking link, which reader, opening hours and price. Five venues today might need only four or five readers; the next venue on a known platform needs none.
 
-**2. Checking.** A timer runs the Worker every 15 minutes. Today and tomorrow are checked every run; days 3 to 7 once an hour. Checks run only during each venue’s opening hours, plus one just before it opens. Each venue gets one request at a time.
+**2. Checking.** A timer runs the Worker every 15 minutes. Today and tomorrow are checked every run; days 3 to 7 once an hour. Checks run around the clock, closed hours included: people book online at night, and a venue checked only while open would show “can’t tell” every evening. Each venue gets one request at a time.
 
 **3. Saving.** A successful check replaces that venue’s saved slots for that date. A failed check keeps nothing new and leaves the old slots marked with their age.
 
@@ -74,9 +74,9 @@ First look on 2026-12-21, from a plain page fetch with no browser and no login. 
 
 **Calls I made (change any)**
 
-- Checks every 15 minutes for today and tomorrow, hourly for days 3 to 7, only during opening hours.
+- Checks every 15 minutes for today and tomorrow, hourly for days 3 to 7, around the clock.
 - Slots older than 45 minutes show as “can’t check right now”.
-- A “needs attention” mark on `/admin` after three failures in a row, or after 45 minutes inside its check window with no fresh read (a job Cloudflare cuts off writes no failure), cleared on the next good read.
+- A “needs attention” mark on `/admin` after three failures in a row, or after 45 minutes with no fresh read (a job Cloudflare cuts off writes no failure), cleared on the next good read.
 - The admin page asks for a password (a Worker secret only you know), so only you can add or edit venues.
 - Nothing about bookers is stored: no names, numbers or booking details, only court, time, status and price.
 - Alerts for a slot opening up, and a Find a court tab inside Court Split, wait for after v1.

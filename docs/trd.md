@@ -120,7 +120,7 @@ create table settings (key text primary key, value text not null);
 
 **Scheduling**
 
-- Cron every 15 minutes. A planner picks the due pairs of venue and date: today and tomorrow every run; days 3 to 7 when the last success is over 60 minutes old; only inside opening hours or the 30 minutes before; never before next\_check\_after. The cron only plans: it sends one queue message per due venue (`court-watch-checks`, batch size 1), and each message is checked in its own invocation, its dates one at a time, stopping at the venue's first failure. The request budget applies per venue job.
+- Cron every 15 minutes. A planner picks the due pairs of venue and date: today and tomorrow every run; days 3 to 7 when the last success is over 60 minutes old; around the clock, closed hours included; never before next\_check\_after. The cron only plans: it sends one queue message per due venue (`court-watch-checks`, batch size 1), and each message is checked in its own invocation, its dates one at a time, stopping at the venue's first failure. The request budget applies per venue job.
 - Backoff after failures: skip 1, 2, 4 then 4 runs (at most one check an hour) until a success resets it.
 - Prune checks older than 14 days and snapshots for past dates once a day.
 
@@ -143,7 +143,7 @@ create table settings (key text primary key, value text not null);
 **Testing**
 
 - Each reader: parse tests on saved real responses, plus a deliberately changed response that must fail as “changed”.
-- Planner: which checks are due at given times, backoff, opening hours.
+- Planner: which checks are due at given times, backoff.
 - Stale rule: slots older than 45 minutes render as can’t tell.
 - Page cache: `/` and `/api/day` send `Cache-Control: public, max-age=60` and Workers Caching (`[cache]` in `wrangler.toml`) serves repeat views without running the Worker. To keep the stale rule exact, those pages treat data as stale one minute early. Every other response is `no-store`.
 - Worker tests run in workerd with real D1 through @cloudflare/vitest-plugin.

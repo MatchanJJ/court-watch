@@ -11,7 +11,8 @@ export function localAt(date: string, minutes: number): string {
   const m = minutes - day * 1440;
   const hh = String(Math.floor(m / 60)).padStart(2, '0');
   const mm = String(m % 60).padStart(2, '0');
-  return `${addDays(date, day)}T${hh}:${mm}`;
+  // Most slots fall on the play date itself; skipping the Date round trip halves DulaCo's CPU per date.
+  return `${day === 0 ? date : addDays(date, day)}T${hh}:${mm}`;
 }
 
 /** 0 = Sunday, for a 'YYYY-MM-DD' date. */
