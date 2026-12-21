@@ -50,7 +50,7 @@ Done when:
 Branch feature/checker.
 
 - Planner, politeness rules, backoff, snapshots, check log, venue health, pruning.
-- Health on `/admin`: failures in a row and the last error per venue; “needs attention” after 3 in a row.
+- Health on `/admin`: failures in a row and the last error per venue; “needs attention” after 3 in a row, or no fresh read for 45 minutes inside the check window.
 
 Done when:
 

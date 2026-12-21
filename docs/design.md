@@ -76,7 +76,7 @@ First look on 2026-12-21, from a plain page fetch with no browser and no login. 
 
 - Checks every 15 minutes for today and tomorrow, hourly for days 3 to 7, only during opening hours.
 - Slots older than 45 minutes show as “can’t check right now”.
-- A “needs attention” mark on `/admin` after three failures in a row, cleared on the next good read.
+- A “needs attention” mark on `/admin` after three failures in a row, or after 45 minutes inside its check window with no fresh read (a job Cloudflare cuts off writes no failure), cleared on the next good read.
 - The admin page asks for a password (a Worker secret only you know), so only you can add or edit venues.
 - Nothing about bookers is stored: no names, numbers or booking details, only court, time, status and price.
 - Alerts for a slot opening up, and a Find a court tab inside Court Split, wait for after v1.
