@@ -145,6 +145,7 @@ create table settings (key text primary key, value text not null);
 - Each reader: parse tests on saved real responses, plus a deliberately changed response that must fail as “changed”.
 - Planner: which checks are due at given times, backoff, opening hours.
 - Stale rule: slots older than 45 minutes render as can’t tell.
+- Page cache: `/` and `/api/day` send `Cache-Control: public, max-age=60` and Workers Caching (`[cache]` in `wrangler.toml`) serves repeat views without running the Worker. To keep the stale rule exact, those pages treat data as stale one minute early. Every other response is `no-store`.
 - Worker tests run in workerd with real D1 through @cloudflare/vitest-plugin.
 
 **Deployment**
