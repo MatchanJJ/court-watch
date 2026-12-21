@@ -1,7 +1,7 @@
 import { raw } from 'hono/html';
 import { addDays } from '../readers/time';
 import { manila } from '../time';
-import { searchHours, type Cell, type Day, type Match, type VenueDay } from './model';
+import type { Cell, Day, VenueDay } from './model';
 
 export type PageQuery = {
   from?: number;
@@ -11,7 +11,6 @@ export type PageQuery = {
   slot?: string;
 };
 
-const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const LABEL: Record<Cell['status'], string> = {
   open: 'open',
   booked: 'booked',
@@ -35,13 +34,6 @@ const checked = (v: VenueDay) =>
       : `Checked ${v.state.minutesAgo} min ago`
     : "Can't check right now";
 
-function dateChip(date: string, today: string): string {
-  if (date === today) return 'Today';
-  if (date === addDays(today, 1)) return 'Tomorrow';
-  const d = new Date(`${date}T00:00:00Z`);
-  return `${WEEKDAY[d.getUTCDay()]} ${d.getUTCDate()}`;
-}
-
 function href(date: string, q: PageQuery, over: Partial<PageQuery> = {}): string {
   const m = { ...q, ...over };
   const p = new URLSearchParams({ date });
@@ -52,21 +44,14 @@ function href(date: string, q: PageQuery, over: Partial<PageQuery> = {}): string
   return `/?${p}`;
 }
 
-export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Match[] | null }) {
-  const { day, now, q, matches } = props;
+export function GridPage(props: { day: Day; now: Date; q: PageQuery }) {
+  const { day, now, q } = props;
   const today = manila(now).date;
   const nowHour = day.date === today ? Math.floor(manila(now).minutes / 60) : null;
   const sheet = q.slot && q.venue != null ? findSheet(day, q.venue, q.slot) : null;
   const venue = q.venue != null ? day.venues.find((v) => v.id === q.venue) : undefined;
   const options = Array.from({ length: 24 }, (_, i) => i + 4); // 4 AM to 3 AM next day
   const ends = options.map((h) => h + 1); // 5 AM to 4 AM next day
-  const hours = searchHours(q);
-  const range =
-    q.from != null && q.to != null
-      ? `${hourLabel(q.from)} to ${hourLabel(q.to)}`
-      : q.from != null
-        ? `from ${hourLabel(q.from)}`
-        : `before ${hourLabel(q.to ?? 0)}`;
 
   return (
     <html lang="en">
@@ -181,7 +166,7 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
                 ))}
               </select>
             </label>
-            <button type="submit">Find a slot</button>
+            <button type="submit">Show</button>
             {(q.from != null || q.to != null) && (
               <a href={href(day.date, { venue: q.venue })}>Clear</a>
             )}
@@ -194,42 +179,6 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
               Pick a To time after {hourLabel(q.from)}.
             </p>
           )}
-          {matches && (
-            <section class="found" aria-live="polite">
-              <h2>
-                Free {range}, {dateChip(day.date, today).toLowerCase()}
-              </h2>
-              {matches.length === 0 ? (
-                <p class="empty">
-                  {q.from != null && q.to != null
-                    ? `No court is free the whole time ${range}. Try a shorter range or another day.`
-                    : `Nothing free ${range}. Try another time or day.`}
-                </p>
-              ) : (
-                <ul>
-                  {matches.map((m) => {
-                    const v = day.venues.find((x) => x.id === m.venueId)!;
-                    return (
-                      <li>
-                        <strong>{m.venueName}</strong>
-                        <span>
-                          {m.courts.join(', ')}, {hourLabel(m.start)}–{hourLabel(m.start + hours)}
-                        </span>
-                        <span class="price">{peso(m.priceCentavos)}</span>
-                        <a href={href(day.date, { ...q, venue: v.id, slot: undefined })}>
-                          See times
-                        </a>
-                        <a class="book" href={v.bookingUrl} target="_blank" rel="noopener">
-                          Book on {v.name}
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          )}
-
           {q.venue != null && !venue ? (
             <p class="empty">
               That venue isn't on Court Watch.{' '}
@@ -290,25 +239,56 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
   );
 }
 
-/** A dashboard card: one venue's day at a glance; the whole card opens its timeslots. */
+/** The From–To filter; a To at or before From is ignored (the page says so). */
+function rangeOf(q: PageQuery) {
+  const to = q.from != null && q.to != null && q.to <= q.from ? undefined : q.to;
+  const set = q.from != null || to != null;
+  const has = (h: number) => (q.from == null || h >= q.from) && (to == null || h < to);
+  const label =
+    q.from != null && to != null
+      ? `${hourLabel(q.from)}–${hourLabel(to)}`
+      : q.from != null
+        ? `from ${hourLabel(q.from)}`
+        : `before ${hourLabel(to ?? 0)}`;
+  return { set, both: q.from != null && to != null, has, label };
+}
+
+/** Column classes: the current hour, and the filtered hours highlighted. */
+const colClass = (h: number, nowHour: number | null, r: ReturnType<typeof rangeOf>) =>
+  [h === nowHour && 'now', r.set && r.has(h) && 'sel'].filter(Boolean).join(' ') || undefined;
+
+/** A dashboard card: one venue's day at a glance, or the filtered hours; the card opens its timeslots. */
 function VenueCard(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number | null }) {
   const { v, day, q, nowHour } = props;
-  const open = v.courts.flatMap((c) => c.cells).filter((c) => c.status === 'open');
+  const r = rangeOf(q);
+  const open = v.courts.flatMap((c) => c.cells).filter((c) => c.status === 'open' && r.has(c.hour));
   const next = day.hours.find(
     (h) =>
+      r.has(h) &&
       (nowHour == null || h >= nowHour) &&
       v.courts.some((c) => c.cells.some((x) => x.hour === h && x.status === 'open')),
   );
+  const span = day.hours.filter(r.has);
+  // Courts free for every hour of a From–To range: the answer to "where can we play 4–7?".
+  const whole = r.both
+    ? v.courts.filter((c) =>
+        span.every((h) => c.cells.find((x) => x.hour === h)?.status === 'open'),
+      ).length
+    : 0;
   const prices = open.map((c) => c.priceCentavos).filter((p): p is number => p != null);
   const fresh = v.state.kind === 'fresh';
   const tone = !fresh ? 'unknown' : open.length === 0 ? 'none' : 'open';
   const summary = !fresh
     ? "Its data is too old to show; check the venue's own site."
     : open.length === 0
-      ? 'Every court is booked or closed for this day.'
-      : next != null
-        ? `Next open at ${hourLabel(next)}.`
-        : 'Open slots later in the day.';
+      ? `Every court is booked or closed ${r.set ? r.label : 'for this day'}.`
+      : r.both
+        ? whole > 0
+          ? `${whole} ${whole === 1 ? 'court' : 'courts'} free ${r.label}.`
+          : 'No court is free the whole time.'
+        : next != null
+          ? `Next open at ${hourLabel(next)}.`
+          : 'Open slots later in the day.';
   return (
     <a class="card" href={href(day.date, { ...q, venue: v.id, slot: undefined })}>
       <div class="cover-wrap">
@@ -361,6 +341,7 @@ function VenueCard(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number
 /** One venue's timeslots: its own header and scroll pane. */
 function VenueView(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number | null }) {
   const { v: all, day: allDay, q, nowHour } = props;
+  const r = rangeOf(q);
   // Only this venue's own hours: from its first to its last hour that isn't closed.
   const used = allDay.hours.flatMap((_, i) =>
     all.courts.some((c) => c.cells[i]!.status !== 'closed') ? [i] : [],
@@ -393,7 +374,7 @@ function VenueView(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number
                     <span class="sr">Court</span>
                   </th>
                   {day.hours.map((h) => (
-                    <th scope="col" class={h === nowHour ? 'now' : undefined}>
+                    <th scope="col" class={colClass(h, nowHour, r)}>
                       {shortHour(h)}
                     </th>
                   ))}
@@ -406,7 +387,7 @@ function VenueView(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number
                       Courts
                     </th>
                     {day.hours.map((h) => (
-                      <td class={h === nowHour ? 'now' : undefined}>
+                      <td class={colClass(h, nowHour, r)}>
                         <span
                           class="c unknown"
                           role="img"
@@ -427,7 +408,7 @@ function VenueView(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number
                         // The venue is in the heading; repeating it in 600+ cells made Supreme Court's page 119 KB.
                         const label = `${c.name}, ${hourLabel(cell.hour)}, ${LABEL[cell.status]}`;
                         return (
-                          <td class={cell.hour === nowHour ? 'now' : undefined}>
+                          <td class={colClass(cell.hour, nowHour, r)}>
                             {cell.status === 'open' ? (
                               <a
                                 class="c open"
@@ -536,21 +517,22 @@ const SCRIPT = `(() => {
     }, () => {});
   });
   for (const g of document.querySelectorAll('.scroller')) {
-    const n = g.querySelector('thead .now');
+    // Start at the filtered hours if any, else at the current hour.
+    const n = g.querySelector('thead .sel') || g.querySelector('thead .now');
     if (n) g.scrollLeft = Math.max(0, n.offsetLeft - g.querySelector('.pin').offsetWidth - 8);
   }
 })();`;
 
 const CSS = `
 :root{--bg:#f4f4f4;--fg:#111;--muted:#5c5c5c;--line:#e0e0e0;--card:#fff;--accent:#111;--on-accent:#fff;
---booked:#d6d6d6;--unknown:#5c5c5c;--pin:#fff;--open:#fafafa;
+--booked:#d6d6d6;--band:#e6e6e6;--unknown:#5c5c5c;--pin:#fff;--open:#fafafa;
 --cover-open:#111;--cover-none:#e6e6e6;--cover-unknown:#e6e6e6;--cover-ink:#fff;
 font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-variant-numeric:tabular-nums;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0e0e;--fg:#f0f0f0;--muted:#a6a6a6;--line:#2c2c2c;--card:#181818;
---accent:#f0f0f0;--on-accent:#0e0e0e;--booked:#3a3a3a;--unknown:#a6a6a6;--pin:#181818;--open:#202020;
+--accent:#f0f0f0;--on-accent:#0e0e0e;--booked:#3a3a3a;--band:#262626;--unknown:#a6a6a6;--pin:#181818;--open:#202020;
 --cover-open:#f0f0f0;--cover-none:#242424;--cover-unknown:#242424;--cover-ink:#0e0e0e}}
 :root[data-theme=dark]{--bg:#0e0e0e;--fg:#f0f0f0;--muted:#a6a6a6;--line:#2c2c2c;--card:#181818;
---accent:#f0f0f0;--on-accent:#0e0e0e;--booked:#3a3a3a;--unknown:#a6a6a6;--pin:#181818;--open:#202020;
+--accent:#f0f0f0;--on-accent:#0e0e0e;--booked:#3a3a3a;--band:#262626;--unknown:#a6a6a6;--pin:#181818;--open:#202020;
 --cover-open:#f0f0f0;--cover-none:#242424;--cover-unknown:#242424;--cover-ink:#0e0e0e;color-scheme:dark}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-size:15px;line-height:1.4}
@@ -562,9 +544,6 @@ select,button,input{min-height:44px;font:inherit;padding:0 10px;border-radius:8p
 background:var(--card);color:var(--fg)}
 button{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .filters a{min-height:44px;display:flex;align-items:center;color:var(--accent)}
-.found{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
-.found h2{font-size:16px;margin:0 0 8px}.found ul{list-style:none;margin:0;padding:0}
-.found li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .price{color:var(--muted)}.empty{color:var(--muted)}
 .venue{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
 .scroller{overflow-x:auto;border-top:1px solid var(--line)}
@@ -645,6 +624,7 @@ a.c.open:hover{border-color:var(--muted)}
 .c.unknown{color:var(--unknown);border:1px dashed var(--unknown);
 background:repeating-linear-gradient(45deg,transparent 0 5px,color-mix(in srgb,var(--unknown) 22%,transparent) 5px 7px)}
 .now{box-shadow:inset 2px 0 0 var(--accent)}
+td.sel,th.sel{background:var(--band)}th.sel{color:var(--fg);font-weight:700}
 .legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:12px}
 .legend .c{width:22px;height:22px;font-size:12px}
 .note{color:var(--muted);font-size:12px}

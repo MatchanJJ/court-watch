@@ -2,7 +2,6 @@ import { Hono } from 'hono';
 import { admin } from './admin/routes';
 import { checkVenue, planRun, type VenueJob } from './checker/run';
 import { loadDay, pickDate } from './grid/load';
-import { findSlots } from './grid/model';
 import { GridPage, type PageQuery } from './grid/page';
 
 export const app = new Hono<{ Bindings: Env }>();
@@ -33,11 +32,10 @@ app.get('/', async (c) => {
     venue: int(c.req.query('venue'), 1, 1_000_000),
     slot: c.req.query('slot'),
   };
-  const day = await loadDay(c.env.DB, date, now, { from: q.from, to: q.to }, PAGE_CACHE_S);
-  const badRange = q.from != null && q.to != null && q.to <= q.from;
-  const matches = (q.from != null || q.to != null) && !badRange ? findSlots(day, q) : null;
+  // The whole day: From–To only highlights hours and narrows the cards' counts (page.tsx).
+  const day = await loadDay(c.env.DB, date, now, {}, PAGE_CACHE_S);
   c.header('cache-control', `public, max-age=${PAGE_CACHE_S}`);
-  return c.html(<GridPage day={day} now={now} q={q} matches={matches} />);
+  return c.html(<GridPage day={day} now={now} q={q} />);
 });
 
 // For Court Split later: the same data the grid shows, stale rule applied.

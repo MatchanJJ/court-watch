@@ -131,24 +131,27 @@ describe('GET /', () => {
     expect(body).toContain(':root[data-theme=dark]{');
   });
 
-  it('answers "7 PM to 9 PM" from saved data only', async () => {
+  it('narrows each card to a From–To range and names courts free the whole time', async () => {
     const { body } = await get(`/?date=${tomorrow()}&from=19&to=21`);
-    expect(body).toMatch(/Free 7 PM to 9 PM, /);
-    expect(body).toMatch(/<strong>HomeCourt<\/strong><span>Court 1, 7 PM–9 PM<\/span>/);
-    expect(body).not.toMatch(/<strong>Supreme Court<\/strong>/);
-  });
-
-  it('says so when nothing is free', async () => {
-    const { body } = await get(`/?date=${tomorrow()}&from=19&to=22`);
-    expect(body).toContain(
-      'No court is free the whole time 7 PM to 10 PM. Try a shorter range or another day.',
+    expect(body).toMatch(/venue=1">.*>3<small> open slots<\/small>.*1 court free 7 PM–9 PM\./s);
+    expect(body).not.toContain('class="found"');
+    const none = (await get(`/?date=${tomorrow()}&from=19&to=22`)).body;
+    expect(none).toMatch(
+      /venue=1">.*>4<small> open slots<\/small>.*No court is free the whole time\./s,
     );
   });
 
-  it('asks for an end after the start', async () => {
+  it('highlights the filtered hours in the venue grid and keeps the rest of the day', async () => {
+    const { body } = await get(`/?date=${tomorrow()}&venue=1&from=20&to=21`);
+    expect(body).toMatch(/<th scope="col" class="sel">8p<\/th>/);
+    expect(body).toMatch(/<th scope="col">7p<\/th>/);
+    expect(body).toMatch(/<th scope="col">9p<\/th>/);
+  });
+
+  it('asks for an end after the start and ignores it', async () => {
     const { body } = await get(`/?date=${tomorrow()}&from=19&to=19`);
     expect(body).toContain('Pick a To time after 7 PM.');
-    expect(body).not.toContain('class="found"');
+    expect(body).toMatch(/venue=1">.*>4<small> open slots<\/small>/s);
   });
 
   it('opens the slot sheet for an open cell only', async () => {

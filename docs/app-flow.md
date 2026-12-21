@@ -28,7 +28,7 @@ Supreme     C1   ?    ?    ?    ?    ?    ?
 
 ## 2. Find a slot
 
-1. Set “From 7 PM To 9 PM” and tap Find a slot: courts free that whole time.
+1. Set “From 7 PM To 9 PM” and tap Show: each card counts open slots in those hours and how many courts are free the whole time; a venue's grid highlights them.
 2. The answer lists only venues with that run free, best match first (example prices):
 
 ```text
