@@ -48,7 +48,8 @@ No venue needs a browser reader. No robots.txt or terms forbids automated readin
 - **Public slots:** yes, a week grid on the home page, no login.
 - **Feed:** same origin, no special headers.
   - `GET /api/courts` → `[{id: 150, name: "COURT 1(OPEN COURT)", pricePerHour: 200, isUnderMaintenance}]`
-  - `GET /api/reservations/availability?date=YYYY-MM-DD` → `[{courtId, startTime: "2026-12-22T05:00:00", endTime, status: "Available"|"Booked", bookerName, transactionId, remarks, openPlaySessionId}]`
+  - `GET /api/reservations/availability?date=YYYY-MM-DD` → `[{courtId, startTime: "2026-12-22T05:00:00", endTime, status: "Available"|"Booked"|"Blocked", bookerName, transactionId, remarks, openPlaySessionId}]`
+  - `Blocked` (seen live for 2026-12-23) carries a transaction id, so it is a held reservation and maps to booked.
   - `bookerName`, `transactionId` and `remarks` are personal. The reader drops them and the fixture has them redacted.
   - `/api/settings/public` holds the hours per weekday (`openHour: 5, closeHour: 24`). A SignalR hub (`/bookingHub`) pushes live updates; we don't use it.
 - **Slot length:** 60 min.

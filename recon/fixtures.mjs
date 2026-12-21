@@ -77,7 +77,7 @@ const SITES = {
       pbHeaders,
     ],
   ],
-  supremecourt: [
+  dulaco: [
     ['venue.json', 'https://reserve-supremecourt.com/api/venue?venue=supremecourtpicklehub'],
     [
       'bookings.json',
@@ -125,7 +125,7 @@ function trimHomecourt(html) {
 
 // Supreme Court's venue payload is ~200 KB of shop and settings data; keep what a reader needs.
 function keep(site, file, j) {
-  if (site !== 'supremecourt' || file !== 'venue.json') return j;
+  if (site !== 'dulaco' || file !== 'venue.json') return j;
   const { id, name, slug, perCourtHoursEnabled, onlineBookingWindow } = j.venue;
   return {
     activationStatus: j.activationStatus,
