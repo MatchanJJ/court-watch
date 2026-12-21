@@ -9,6 +9,7 @@ View-only page for Mark's pickleball group: open court slots across Panabo's boo
 - `docs/implementation-plan.md` — phase order
 - `docs/prd.md`, `docs/app-flow.md`, `docs/design-brief.md`
 - `docs/recon.md` — what each booking site exposes (Phase 0)
+- `docs/cpu.md` — the Workers CPU limit: measurements, what was tried, how to measure
 
 If something in the docs is wrong or impossible, stop and tell Mark. Don't quietly change the design. Once he agrees, update the doc in the same PR.
 
