@@ -58,7 +58,7 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
   const { day, now, q, matches } = props;
   const today = manila(now).date;
   const nowHour = day.date === today ? Math.floor(manila(now).minutes / 60) : null;
-  const sheet = q.slot ? findSheet(day, q.slot) : null;
+  const sheet = q.slot && q.venue != null ? findSheet(day, q.venue, q.slot) : null;
   const venue = q.venue != null ? day.venues.find((v) => v.id === q.venue) : undefined;
   const options = Array.from({ length: 24 }, (_, i) => i + 4); // 4 AM to 3 AM next day
 
@@ -400,7 +400,7 @@ function VenueView(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number
                         <span
                           class="c unknown"
                           role="img"
-                          aria-label={`${v.name}, ${hourLabel(h)}, can't tell`}
+                          aria-label={`${hourLabel(h)}, can't tell`}
                         >
                           ?
                         </span>
@@ -408,13 +408,14 @@ function VenueView(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number
                     ))}
                   </tr>
                 ) : (
-                  v.courts.map((c) => (
+                  v.courts.map((c, ci) => (
                     <tr>
                       <th class="pin court" scope="row">
                         {c.name}
                       </th>
                       {c.cells.map((cell) => {
-                        const label = `${v.name}, ${c.name}, ${hourLabel(cell.hour)}, ${LABEL[cell.status]}`;
+                        // The venue is in the heading; repeating it in 600+ cells made Supreme Court's page 119 KB.
+                        const label = `${c.name}, ${hourLabel(cell.hour)}, ${LABEL[cell.status]}`;
                         return (
                           <td class={cell.hour === nowHour ? 'now' : undefined}>
                             {cell.status === 'open' ? (
@@ -423,7 +424,7 @@ function VenueView(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number
                                 aria-label={label}
                                 href={href(day.date, {
                                   ...q,
-                                  slot: `${v.id}|${c.key}|${cell.hour}`,
+                                  slot: `${ci + 1}-${cell.hour}`,
                                 })}
                               />
                             ) : (
@@ -446,11 +447,11 @@ function VenueView(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number
   );
 }
 
-/** The tapped cell, only if it is still open in the data the page shows. */
-function findSheet(day: Day, slot: string) {
-  const [vid, key, hour] = slot.split('|');
-  const venue = day.venues.find((v) => String(v.id) === vid);
-  const court = venue?.courts.find((c) => c.key === key);
+/** The tapped cell ("court position-hour"), only if it is still open in the data the page shows. */
+function findSheet(day: Day, venueId: number, slot: string) {
+  const [pos, hour] = slot.split('-');
+  const venue = day.venues.find((v) => v.id === venueId);
+  const court = venue?.courts[Number(pos) - 1];
   const cell = court?.cells.find((c) => String(c.hour) === hour);
   if (!venue || !court || !cell || cell.status !== 'open') return null;
   return { venue, court: court.name, cell };
