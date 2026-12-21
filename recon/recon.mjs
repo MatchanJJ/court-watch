@@ -47,6 +47,8 @@ export const SITES = {
         .catch(() => {});
     },
   },
+  dinkhouse: { url: 'https://panabodinkhouse.com/book' },
+  pickleconnect: { url: 'https://pickle-connect.com/court_booking.html?slug=pickle-labs' },
   supremecourt: {
     url: 'https://reserve-supremecourt.com',
     pickDate: async (p) => {

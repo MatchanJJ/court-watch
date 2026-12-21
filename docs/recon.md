@@ -14,6 +14,8 @@ Phase 0, 2026-12-21, signed out. Each site was loaded in a real Chromium browser
 | Paddle Top (added 2026-12-22) | Custom (React + Supabase) → `paddletop` | **Readable** | 1 | No |
 | Pick-A-Ball Zone (added 2026-12-22) | **PickleCourt** → `picklecourt` | **Readable** | 2 (venue lookup once per job + availability) | No |
 | Dink Point (added 2026-12-22) | Custom (Next.js + Supabase) → `dinkpoint` | **Readable, derived** | 3 per date (+ courts once per job) | No |
+| Panabo Dink House (added 2026-12-22) | **PickleCourt** → `picklecourt` | **Readable** | 2 (venue lookup once per job + availability) | No |
+| Pickle Labs (added 2026-12-22) | **PickleConnect** (Supabase) → `pickleconnect` | **Readable, derived** | 3 per job (a week at a time) | No |
 
 No venue needs a browser reader. No robots.txt or terms forbids automated reading. All feeds answered a plain `fetch` with the `CourtWatch/1.0` User-Agent from a home connection. Requests from Cloudflare Worker addresses are untested until the first deploy, which matters most for Supreme Court (see below).
 
@@ -135,6 +137,37 @@ Added 2026-12-22 at Mark's request.
 - **Booking link:** `/book`; there's no dated link.
 - **Terms:** none found. robots.txt is 404.
 - **Fixtures:** `dinkpoint/courts.json`, `booked-slots.json`, `overrides.json`, `operating-hours.json` (2026-12-23).
+
+## Panabo Dink House — `picklecourt`
+
+Added 2026-12-22 at Mark's request.
+
+- **Public slots:** yes, https://panabodinkhouse.com/book, no login. 3 courts.
+- **Platform:** PickleCourt under its own domain, so no new reader: the venue's `reader_config.origin` is `https://panabodinkhouse.com`, and `/businesses` with that Origin lists only Panabo Dink House (facility 13).
+- **Feed:** the same `/availability` as Pick-A-Ball Zone. It already applies maintenance blocks listed in `/disabled-dates`.
+- **Hours:** 07:00–24:00 on the day checked. Prices ₱150, ₱200 from 12:00, ₱250 from 17:00.
+- **Terms:** robots.txt allows everything but `/admin`, `/club`, `/account`, `/my-bookings` and checkout pages.
+- **Fixtures:** none new; the `picklecourt` fixtures cover the feed.
+
+## Pickle Labs — `pickleconnect`
+
+Added 2026-12-22 at Mark's request.
+
+- **Public slots:** yes, https://pickle-connect.com/court_booking.html?slug=pickle-labs, no login. 2 courts.
+- **Platform:** PickleConnect, a multi-venue booking app on Supabase (`https://ipqdiwsriwvaedndmkfa.supabase.co/rest/v1`); each venue is a `slug`. The anon key is public, in the site's `supabase-config.js`.
+- **Feed (what the reader asks for):**
+  - `facilities?select=id,operating_hours,max_booking_days&slug=eq.<slug>`. `operating_hours` has a schedule per weekday (`open`, `close`, `closed`, `hourly_status`) and `custom_dates` that override it, e.g. holiday hours.
+  - `courts?select=id,name,is_active,price_per_hour,availability_hours,time_pricing,day_pricing&facility_id=eq.<id>`. The site's own `select=*` also returns each court's livestream `stream_key`, so the reader names its columns.
+  - `sessions?select=court_id,start_time,bookings(status)&facility_id=eq.<id>&start_time=…` for a week. The site also reads booker `user_id`s and `profiles.full_name`; the reader asks only for the booking status.
+- **Site logic (copied from its script):**
+  - Hours come from the weekday schedule, replaced by a custom date that has `hourly_status`; a custom date with `closed: true` has no slots. Hours marked `closed` are hidden; a custom date's `blocked` hours show as blocked.
+  - A slot is taken when any session on that court and hour has a `confirmed` or `checked_in` booking. `pending_payment` shows yellow but stays bookable.
+  - Price is the court's `time_pricing` period for the hour (early morning, morning, afternoon, normal, evening, each with its own range), else `price_per_hour`.
+  - The page creates missing sessions from the visitor's browser each time a date is opened. The reader never writes; it builds slots from the hours, so it doesn't depend on sessions existing.
+- **Derived:** the reader fails as `changed` on what it doesn't model: bundles (`slot_groups`), `open_play_slots`, weekly `blocked` hours, per-court `availability_hours`, `day_pricing`, overnight hours, and a full page of 1000 sessions.
+- **Hours:** 00:00–24:00 most days, with holiday overrides (Dec 24 closes 22:00, Dec 25 opens 15:00, Jan 1 closed). Prices ₱250–₱350 by period.
+- **Terms:** robots.txt allows everything but admin, staff, club, check-in and kiosk pages.
+- **Fixtures:** `pickleconnect/facility.json`, `courts.json`, `sessions.json` (week from 2026-12-22): only the columns above, so no names or user ids.
 
 ## What this changes in the design (needs Mark's call)
 

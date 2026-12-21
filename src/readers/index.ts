@@ -4,6 +4,7 @@ import { dulaco } from './dulaco';
 import { homecourt } from './homecourt';
 import { paddletop } from './paddletop';
 import { picklebuddy } from './picklebuddy';
+import { pickleconnect } from './pickleconnect';
 import { picklecourt } from './picklecourt';
 import { rezerv } from './rezerv';
 import type { Reader } from './types';
@@ -18,6 +19,7 @@ export const readers: Reader[] = [
   paddletop,
   picklecourt,
   dinkpoint,
+  pickleconnect,
 ];
 
 export const readerFor = (url: URL) => readers.find((r) => r.matches(url));
