@@ -225,7 +225,7 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery }) {
               <p class="price">{peso(sheet.cell.priceCentavos)}</p>
             )}
             <p class="fresh">{checked(sheet.venue)}</p>
-            <a class="book big" href={sheet.venue.bookingUrl} target="_blank" rel="noopener">
+            <a class="book book-cta" href={sheet.venue.bookingUrl} target="_blank" rel="noopener">
               Book on {sheet.venue.name}
             </a>
             <a class="close" href={href(day.date, { ...q, slot: undefined })}>
@@ -643,7 +643,7 @@ td.sel,th.sel{background:var(--band)}th.sel{color:var(--fg);font-weight:700}
 .sheet{position:fixed;z-index:20;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:520px;border:0;border-radius:16px 16px 0 0;
 padding:20px;background:var(--card);color:var(--fg);box-shadow:0 -8px 30px rgba(0,0,0,.25)}
 .sheet h2{margin:0 0 4px}.sheet p{margin:4px 0}
-.book.big{display:flex;justify-content:center;min-height:48px;margin-top:12px;background:var(--accent);
+.book-cta{display:flex;justify-content:center;min-height:48px;margin-top:12px;background:var(--accent);
 color:var(--on-accent);border-radius:10px}
 .close{display:flex;justify-content:center;min-height:44px;align-items:center;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
