@@ -1,0 +1,8 @@
+{
+  "name": "court-watch-recon",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only: records the requests each booking grid makes. Not part of the Worker.",
+  "scripts": { "recon": "node recon.mjs" },
+  "devDependencies": { "playwright": "^1.56.0" }
+}

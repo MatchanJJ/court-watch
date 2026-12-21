@@ -1,0 +1,80 @@
+[
+ {
+  "court_id": "e5c09b90-79be-493f-8cf7-26871e7aac4e",
+  "hours_booked": [
+   18,
+   19
+  ],
+  "status": "confirmed",
+  "booking_date": "2026-12-22"
+ },
+ {
+  "court_id": "68bf4f81-fd50-4ba8-9056-6b4d5f737c13",
+  "hours_booked": [
+   19
+  ],
+  "status": "confirmed",
+  "booking_date": "2026-12-22"
+ },
+ {
+  "court_id": "68bf4f81-fd50-4ba8-9056-6b4d5f737c13",
+  "hours_booked": [
+   17,
+   18
+  ],
+  "status": "confirmed",
+  "booking_date": "2026-12-22"
+ },
+ {
+  "court_id": "6fb477c0-0f48-48f1-b444-56602e1e0fe8",
+  "hours_booked": [
+   18,
+   19,
+   20
+  ],
+  "status": "confirmed",
+  "booking_date": "2026-12-22"
+ },
+ {
+  "court_id": "e5c09b90-79be-493f-8cf7-26871e7aac4e",
+  "hours_booked": [
+   20
+  ],
+  "status": "confirmed",
+  "booking_date": "2026-12-22"
+ },
+ {
+  "court_id": "68bf4f81-fd50-4ba8-9056-6b4d5f737c13",
+  "hours_booked": [
+   22
+  ],
+  "status": "confirmed",
+  "booking_date": "2026-12-22"
+ },
+ {
+  "court_id": "e5c09b90-79be-493f-8cf7-26871e7aac4e",
+  "hours_booked": [
+   22
+  ],
+  "status": "confirmed",
+  "booking_date": "2026-12-22"
+ },
+ {
+  "court_id": "e5c09b90-79be-493f-8cf7-26871e7aac4e",
+  "hours_booked": [
+   8,
+   9
+  ],
+  "status": "confirmed",
+  "booking_date": "2026-12-22"
+ },
+ {
+  "court_id": "68bf4f81-fd50-4ba8-9056-6b4d5f737c13",
+  "hours_booked": [
+   7,
+   8
+  ],
+  "status": "confirmed",
+  "booking_date": "2026-12-22"
+ }
+]

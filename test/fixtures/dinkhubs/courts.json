@@ -1,0 +1,52 @@
+[
+ {
+  "id": 150,
+  "tenantId": "8d06a5c1-e5e5-49e2-87fa-ba64fc135097",
+  "name": "COURT 1(OPEN COURT)",
+  "pricePerHour": 200,
+  "isUnderMaintenance": false,
+  "maintenanceReason": null,
+  "courtOwnerId": null,
+  "courtOwnerName": null
+ },
+ {
+  "id": 151,
+  "tenantId": "8d06a5c1-e5e5-49e2-87fa-ba64fc135097",
+  "name": "COURT 2(OPEN COURT)",
+  "pricePerHour": 200,
+  "isUnderMaintenance": false,
+  "maintenanceReason": null,
+  "courtOwnerId": null,
+  "courtOwnerName": null
+ },
+ {
+  "id": 152,
+  "tenantId": "8d06a5c1-e5e5-49e2-87fa-ba64fc135097",
+  "name": "COURT 3(OPEN COURT)",
+  "pricePerHour": 200,
+  "isUnderMaintenance": false,
+  "maintenanceReason": null,
+  "courtOwnerId": null,
+  "courtOwnerName": null
+ },
+ {
+  "id": 153,
+  "tenantId": "8d06a5c1-e5e5-49e2-87fa-ba64fc135097",
+  "name": "COURT 4(COVERED COURT)",
+  "pricePerHour": 250,
+  "isUnderMaintenance": false,
+  "maintenanceReason": null,
+  "courtOwnerId": null,
+  "courtOwnerName": null
+ },
+ {
+  "id": 154,
+  "tenantId": "8d06a5c1-e5e5-49e2-87fa-ba64fc135097",
+  "name": "COURT 5(COVERED COURT)",
+  "pricePerHour": 250,
+  "isUnderMaintenance": false,
+  "maintenanceReason": null,
+  "courtOwnerId": null,
+  "courtOwnerName": null
+ }
+]
