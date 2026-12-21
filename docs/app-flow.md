@@ -28,7 +28,7 @@ Supreme     C1   ?    ?    ?    ?    ?    ?
 
 ## 2. Find a slot
 
-1. Tap Find a slot, set “From 7 PM, 2 hours in a row”.
+1. Set “From 7 PM To 9 PM” and tap Find a slot: courts free that whole time.
 2. The answer lists only venues with that run free, best match first (example prices):
 
 ```text

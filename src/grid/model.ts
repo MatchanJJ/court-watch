@@ -106,16 +106,27 @@ export type Match = {
   priceCentavos?: number;
 };
 
-/** Find a slot: per venue, the earliest run of `hours` open hours starting at or after `from`. */
-export function findSlots(day: Day, q: { from: number; hours: number }): Match[] {
+/** Hours a search needs free in a row: the whole range when both ends are set, else one. */
+export const searchHours = (q: { from?: number; to?: number }) =>
+  q.from != null && q.to != null ? q.to - q.from : 1;
+
+/**
+ * Find a slot: per venue, the courts free for the whole range `from`–`to`. With only one end set,
+ * the earliest open hour starting at or after `from`, or ending by `to`.
+ */
+export function findSlots(day: Day, q: { from?: number; to?: number }): Match[] {
+  const hours = searchHours(q);
   const out: Match[] = [];
   for (const v of day.venues) {
     if (v.state.kind !== 'fresh') continue;
     const runFrom = (cells: Cell[], start: number) =>
-      Array.from({ length: q.hours }, (_, i) => cells.find((c) => c.hour === start + i)).every(
+      Array.from({ length: hours }, (_, i) => cells.find((c) => c.hour === start + i)).every(
         (c) => c?.status === 'open',
       );
-    for (const start of day.hours.filter((h) => h >= q.from)) {
+    const starts = day.hours.filter(
+      (h) => (q.from == null || h >= q.from) && (q.to == null || h + hours <= q.to),
+    );
+    for (const start of starts) {
       const free = v.courts.filter((c) => runFrom(c.cells, start));
       if (free.length === 0) continue;
       const price = free[0]!.cells.find((c) => c.hour === start)?.priceCentavos;

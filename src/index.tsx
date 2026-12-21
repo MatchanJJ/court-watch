@@ -30,15 +30,12 @@ app.get('/', async (c) => {
   const q: PageQuery = {
     from: int(c.req.query('from'), 0, 30),
     to: int(c.req.query('to'), 1, 31),
-    hours: int(c.req.query('hours'), 1, 8),
     venue: int(c.req.query('venue'), 1, 1_000_000),
     slot: c.req.query('slot'),
   };
   const day = await loadDay(c.env.DB, date, now, { from: q.from, to: q.to }, PAGE_CACHE_S);
-  const matches =
-    q.from != null || q.hours != null
-      ? findSlots(day, { from: q.from ?? 0, hours: q.hours ?? 1 })
-      : null;
+  const badRange = q.from != null && q.to != null && q.to <= q.from;
+  const matches = (q.from != null || q.to != null) && !badRange ? findSlots(day, q) : null;
   c.header('cache-control', `public, max-age=${PAGE_CACHE_S}`);
   return c.html(<GridPage day={day} now={now} q={q} matches={matches} />);
 });

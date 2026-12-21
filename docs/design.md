@@ -36,7 +36,7 @@ Finding a free court in Panabo means opening five booking sites one by one, each
 
 **4. Freshness.** Slots older than 45 minutes (three missed checks) are shown as “can’t check right now”, never as open. After three failures in a row the venue is marked “needs attention” on `/admin`, which the admin checks; there are no push alerts.
 
-**5. The page.** Pick a date and see the grid. Filters narrow it to a time window and a number of hours in a row (“2 hours from 7 PM”). Tapping an open slot shows the venue, court, time and price with a Book button.
+**5. The page.** Pick a date and see the grid. Filters narrow it to a time range (“7 PM to 9 PM”); the search lists courts free that whole time. Tapping an open slot shows the venue, court, time and price with a Book button.
 
 **6. Adding a venue.** On the admin page, paste a booking link. The app matches the web address to a reader (rezerv.co goes to the Rezerv reader), runs a test check, shows the result, and saves it. An address no reader knows is flagged as needing a new reader.
 

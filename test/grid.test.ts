@@ -152,8 +152,8 @@ describe('findSlots', () => {
       ],
     });
 
-  it('answers "from 7 PM, 2 hours in a row" with each venue that has the run free', () => {
-    const r = findSlots(day(), { from: 19, hours: 2 });
+  it('answers "7 PM to 9 PM" with each venue that has a court free the whole time', () => {
+    const r = findSlots(day(), { from: 19, to: 21 });
     expect(r).toEqual([
       { venueId: 1, venueName: 'HomeCourt', start: 19, courts: ['Court 1'], priceCentavos: 35000 },
       {
@@ -167,15 +167,19 @@ describe('findSlots', () => {
   });
 
   it("never suggests a stale venue, and answers nothing when the run isn't free", () => {
-    expect(findSlots(day(), { from: 19, hours: 3 })).toEqual([]);
+    expect(findSlots(day(), { from: 19, to: 22 })).toEqual([]);
   });
 
   it('takes the earliest run at or after the start time', () => {
-    expect(
-      findSlots(day(), { from: 18, hours: 1 }).map((r) => [r.venueName, r.start, r.courts]),
-    ).toEqual([
+    expect(findSlots(day(), { from: 18 }).map((r) => [r.venueName, r.start, r.courts])).toEqual([
       ['HomeCourt', 18, ['Court 2']],
       ['Pickle Zone', 19, ['Court 2']],
+    ]);
+  });
+
+  it('with only an end time, takes the earliest hour that ends by it', () => {
+    expect(findSlots(day(), { to: 19 }).map((r) => [r.venueName, r.start])).toEqual([
+      ['HomeCourt', 18],
     ]);
   });
 });
