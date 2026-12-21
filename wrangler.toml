@@ -7,7 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 [[d1_databases]]
 binding = "DB"
 database_name = "court-watch"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "3ee391e4-a918-4fee-ac36-16ae60865ea9"
 migrations_dir = "migrations"
 
 # Every 15 minutes; the planner decides which venue and date pairs are due (TRD: Scheduling).
