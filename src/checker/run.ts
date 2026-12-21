@@ -7,7 +7,6 @@ import {
   type Venue,
 } from '../readers/types';
 import { loadSettings } from '../settings';
-import type { Notify } from '../telegram';
 import { manila } from '../time';
 import { backoffUntil, planChecks } from './planner';
 
@@ -25,18 +24,16 @@ type HealthRow = {
   venue_id: number;
   failures_in_row: number;
   next_check_after: string | null;
-  alerted_at: string | null;
 };
 
-const ALERT_AFTER = 3;
 const KEEP_CHECKS_DAYS = 14;
 const PRUNE_AT_MIN = 3 * 60; // 03:00 Manila, once a day
 // Most requests one check can make (PickleBuddy: 8 per date plus its company lookup).
 const MAX_REQUESTS_PER_CHECK = 10;
 
-export type Deps = { fetch: typeof fetch; notify: Notify };
+export type Deps = { fetch: typeof fetch };
 
-/** One cron run: plan, read one venue and date at a time, save, alert (TRD: Check pipeline). */
+/** One cron run: plan, read one venue and date at a time, save (TRD: Check pipeline). */
 export async function runChecks(env: Env, now: Date, deps: Deps): Promise<void> {
   const db = env.DB;
   const settings = await loadSettings(db);
@@ -99,38 +96,12 @@ export async function runChecks(env: Env, now: Date, deps: Deps): Promise<void> 
       const reader = readerById(row.reader_id);
       if (!reader) throw new ReaderFailure('changed', `no reader '${row.reader_id}'`);
       const courts = await reader.fetchDay(toVenue(row), date, ctx);
-      await saveSuccess(
-        db,
-        row,
-        date,
-        now,
-        Date.now() - started,
-        courts,
-        health.get(venueId),
-        deps.notify,
-      );
-      // Later dates in this run must see the venue as recovered, or each would re-send the message.
-      health.set(venueId, {
-        venue_id: venueId,
-        failures_in_row: 0,
-        next_check_after: null,
-        alerted_at: null,
-      });
+      await saveSuccess(db, row, date, now, Date.now() - started, courts);
     } catch (e) {
       const f =
         e instanceof ReaderFailure ? e : new ReaderFailure('changed', `unexpected: ${String(e)}`);
       failedThisRun.add(venueId);
-      const h = await saveFailure(
-        db,
-        row,
-        date,
-        now,
-        Date.now() - started,
-        f,
-        settings.check_interval_min,
-        deps.notify,
-      );
-      health.set(venueId, h);
+      await saveFailure(db, row, date, now, Date.now() - started, f, settings.check_interval_min);
     }
   }
   console.log(JSON.stringify({ job: 'checks', due: due.length, requests }));
@@ -156,8 +127,6 @@ async function saveSuccess(
   now: Date,
   ms: number,
   courts: unknown,
-  prev: HealthRow | undefined,
-  notify: Notify,
 ) {
   const at = now.toISOString();
   await db.batch([
@@ -176,12 +145,10 @@ async function saveSuccess(
       .prepare(
         `insert into venue_health (venue_id, last_success_at, failures_in_row) values (?, ?, 0)
          on conflict (venue_id) do update set last_success_at = excluded.last_success_at, failures_in_row = 0,
-           last_error = null, next_check_after = null, alerted_at = null`,
+           last_error = null, next_check_after = null`,
       )
       .bind(v.id, at),
   ]);
-  if (prev?.alerted_at)
-    await notify(`✅ Court Watch: ${v.name} is back. Checks are working again.`);
 }
 
 async function saveFailure(
@@ -192,15 +159,13 @@ async function saveFailure(
   ms: number,
   f: ReaderFailure,
   intervalMin: number,
-  notify: Notify,
-): Promise<HealthRow> {
+) {
   const at = now.toISOString();
   const prev = await db
     .prepare('select * from venue_health where venue_id = ?')
     .bind(v.id)
     .first<HealthRow>();
   const failures = (prev?.failures_in_row ?? 0) + 1;
-  const alert = failures >= ALERT_AFTER && !prev?.alerted_at;
   const next = backoffUntil(now, failures, intervalMin).toISOString();
   const detail = f.detail.slice(0, 500);
   await db.batch([
@@ -211,22 +176,12 @@ async function saveFailure(
       .bind(v.id, date, at, ms, f.kind satisfies ReaderErrorKind, detail),
     db
       .prepare(
-        `insert into venue_health (venue_id, failures_in_row, last_error, next_check_after, alerted_at) values (?, ?, ?, ?, ?)
+        `insert into venue_health (venue_id, failures_in_row, last_error, next_check_after) values (?, ?, ?, ?)
          on conflict (venue_id) do update set failures_in_row = excluded.failures_in_row, last_error = excluded.last_error,
-           next_check_after = excluded.next_check_after, alerted_at = coalesce(venue_health.alerted_at, excluded.alerted_at)`,
+           next_check_after = excluded.next_check_after`,
       )
-      .bind(v.id, failures, `${f.kind}: ${detail}`, next, alert ? at : null),
+      .bind(v.id, failures, `${f.kind}: ${detail}`, next),
   ]);
-  if (alert)
-    await notify(
-      `⚠️ Court Watch: ${v.name} has had ${failures} failed checks in a row.\nLast error: ${f.kind}: ${detail}\nIts slots show as "can't tell" until a check succeeds.`,
-    );
-  return {
-    venue_id: v.id,
-    failures_in_row: failures,
-    next_check_after: next,
-    alerted_at: alert ? at : (prev?.alerted_at ?? null),
-  };
 }
 
 async function prune(db: D1Database, now: Date) {

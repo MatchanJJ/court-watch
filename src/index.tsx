@@ -4,7 +4,6 @@ import { runChecks } from './checker/run';
 import { loadDay, pickDate } from './grid/load';
 import { findSlots } from './grid/model';
 import { GridPage, type PageQuery } from './grid/page';
-import { telegramNotifier } from './telegram';
 
 export const app = new Hono<{ Bindings: Env }>();
 
@@ -54,10 +53,6 @@ export default {
   fetch: app.fetch,
   async scheduled(controller, env) {
     // Bound: Workers' fetch throws "Illegal invocation" when called as a method of another object.
-    const f = fetch.bind(globalThis);
-    await runChecks(env, new Date(controller.scheduledTime), {
-      fetch: f,
-      notify: telegramNotifier(env, f),
-    });
+    await runChecks(env, new Date(controller.scheduledTime), { fetch: fetch.bind(globalThis) });
   },
 } satisfies ExportedHandler<Env>;

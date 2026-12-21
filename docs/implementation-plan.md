@@ -50,12 +50,12 @@ Done when:
 Branch feature/checker.
 
 - Planner, politeness rules, backoff, snapshots, check log, venue health, pruning.
-- Telegram alert after 3 failures in a row and on recovery.
+- Health on `/admin`: failures in a row and the last error per venue; “needs attention” after 3 in a row.
 
 Done when:
 
 - [ ] A day of live runs fills snapshots for every readable venue
-- [ ] Pointing a venue at a bad address triggers the alert, and fixing it sends the recovery message
+- [ ] Pointing a venue at a bad address marks it “needs attention” on `/admin`, and fixing it clears the mark
 
 ## Phase 4: Grid page
 
