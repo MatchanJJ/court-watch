@@ -243,27 +243,59 @@ function VenueCard(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number
   );
   const prices = open.map((c) => c.priceCentavos).filter((p): p is number => p != null);
   const fresh = v.state.kind === 'fresh';
+  const tone = !fresh ? 'unknown' : open.length === 0 ? 'none' : 'open';
+  const summary = !fresh
+    ? "Its data is too old to show; check the venue's own site."
+    : open.length === 0
+      ? 'Every court is booked or closed for this day.'
+      : next != null
+        ? `Next open at ${hourLabel(next)}.`
+        : 'Open slots later in the day.';
   return (
     <a class="card" href={href(day.date, { ...q, venue: v.id, slot: undefined })}>
-      <span class="cname">{v.name}</span>
-      <span class={fresh ? 'fresh' : 'stale'}>{checked(v)}</span>
-      {!fresh ? (
-        <span class="cbig unknown-text">Can't tell</span>
-      ) : open.length === 0 ? (
-        <span class="cbig none">No open slots</span>
-      ) : (
-        <span class="cbig">
-          {open.length} open {open.length === 1 ? 'slot' : 'slots'}
+      <div class="cover-wrap">
+        <div class={`cover ${tone}`}>
+          <span class="pill">{checked(v)}</span>
+          {!fresh ? (
+            <span class="big">Can't tell</span>
+          ) : (
+            <span class="big">
+              {open.length}
+              <small> open {open.length === 1 ? 'slot' : 'slots'}</small>
+            </span>
+          )}
+        </div>
+        {/* The notch: a block with a concave corner, plus a fillet at each end where the cut meets
+            the cover's edges. Painted in the page colour, so the cover seems bitten. */}
+        <span class="notch" aria-hidden="true" />
+        <span class="fillet f-top" aria-hidden="true" />
+        <span class="fillet f-left" aria-hidden="true" />
+        <span class="disc" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M7 7h10v10" />
+            <path d="M7 17 17 7" />
+          </svg>
         </span>
+      </div>
+      <h3 class="ctitle">{v.name}</h3>
+      <p class="cdesc">{summary}</p>
+      {v.courts.length > 0 && (
+        <ul class="tags">
+          <li>
+            {v.courts.length} {v.courts.length === 1 ? 'court' : 'courts'}
+          </li>
+          {fresh && prices.length > 0 && <li>from {peso(Math.min(...prices))}</li>}
+        </ul>
       )}
-      <span class="cmeta">
-        {v.courts.length > 0 && `${v.courts.length} ${v.courts.length === 1 ? 'court' : 'courts'}`}
-        {fresh && next != null && ` · next open ${hourLabel(next)}`}
-        {fresh && prices.length > 0 && ` · from ${peso(Math.min(...prices))}`}
-      </span>
-      <span class="cgo" aria-hidden="true">
-        See times →
-      </span>
     </a>
   );
 }
@@ -385,11 +417,13 @@ const SCRIPT = `(() => {
 })();`;
 
 const CSS = `
-:root{--bg:#f4f1ea;--fg:#23271f;--muted:#666a5f;--line:#dfdace;--card:#fbf9f4;--accent:#3e6b4f;--on-accent:#fbf9f4;
---booked:#d6d1c4;--unknown:#8a6a1f;--pin:#fbf9f4;--open:#eef1e8;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-font-variant-numeric:tabular-nums;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#1a1c18;--fg:#e4e1d8;--muted:#a2a397;--line:#33362f;--card:#222520;
---accent:#93b49a;--on-accent:#1a1c18;--booked:#3b3e37;--unknown:#cfae64;--pin:#222520;--open:#2a2e27}}
+:root{--bg:#f4f4f4;--fg:#111;--muted:#5c5c5c;--line:#e0e0e0;--card:#fff;--accent:#111;--on-accent:#fff;
+--booked:#d6d6d6;--unknown:#5c5c5c;--pin:#fff;--open:#fafafa;
+--cover-open:#111;--cover-none:#e6e6e6;--cover-unknown:#e6e6e6;--cover-ink:#fff;
+font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-variant-numeric:tabular-nums;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0e0e;--fg:#f0f0f0;--muted:#a6a6a6;--line:#2c2c2c;--card:#181818;
+--accent:#f0f0f0;--on-accent:#0e0e0e;--booked:#3a3a3a;--unknown:#a6a6a6;--pin:#181818;--open:#202020;
+--cover-open:#f0f0f0;--cover-none:#242424;--cover-unknown:#242424;--cover-ink:#0e0e0e}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-size:15px;line-height:1.4}
 header,main{padding:12px 16px;max-width:1200px;margin:0 auto}h1{margin:0;font-size:22px}
 .sub{margin:2px 0 10px;color:var(--muted)}
@@ -415,15 +449,36 @@ thead .pin{z-index:3}
 .stale{color:var(--unknown);font-weight:600}
 .links{display:flex;gap:12px;flex-wrap:wrap;width:100%}
 .book{display:inline-flex;align-items:center;min-height:32px;color:var(--accent);font-weight:600;text-decoration:none}
-.cards{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-.card{display:flex;flex-direction:column;gap:4px;height:100%;padding:14px;background:var(--card);border:1px solid var(--line);
-border-radius:12px;color:var(--fg);text-decoration:none}
-.card:hover{border-color:var(--muted)}
-.cname{font-weight:700;font-size:16px}
-.cbig{font-size:20px;font-weight:700;margin-top:6px;color:var(--accent)}
-.cbig.none{color:var(--muted)}.unknown-text{color:var(--unknown)}
-.cmeta{font-size:13px;color:var(--muted)}
-.cgo{margin-top:auto;padding-top:8px;font-size:13px;font-weight:600;color:var(--accent)}
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:32px 20px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.card{display:flex;flex-direction:column;border-radius:24px;color:var(--fg);text-decoration:none}
+.cover-wrap{position:relative}
+.cover{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:16px;
+min-height:168px;padding:16px 18px 20px;border-radius:24px;overflow:hidden;background:var(--cover);transition:filter .3s}
+.cover.open{--cover:var(--cover-open)}.cover.none{--cover:var(--cover-none);--cover-ink:var(--muted)}
+.cover.unknown{--cover:var(--cover-unknown);--cover-ink:var(--unknown);
+background-image:repeating-linear-gradient(45deg,transparent 0 10px,color-mix(in srgb,var(--fg) 6%,transparent) 10px 12px)}
+.cover.unknown .big{font-size:28px}
+.card:hover .cover{filter:brightness(.97)}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.big{font-size:44px;font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--cover-ink);padding-right:72px}
+.big small{display:block;margin-top:6px;font-size:14px;font-weight:600;letter-spacing:0}
+/* Notch geometry: disc 64px in an 80px block, radius 80 - 64/2 = 48, fillets 24px. */
+.notch{position:absolute;right:0;bottom:0;width:80px;height:80px;border-top-left-radius:48px;background:var(--bg)}
+.fillet{position:absolute;width:24px;height:24px;
+background:radial-gradient(circle at top left,transparent 23.5px,var(--bg) 24px)}
+.f-top{right:0;bottom:80px}.f-left{right:80px;bottom:0}
+.disc{position:absolute;right:0;bottom:0;width:64px;height:64px;display:flex;align-items:center;justify-content:center;
+border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--fg);transition:background-color .3s,color .3s,scale .3s}
+.disc svg{transition:translate .3s}
+.card:hover .disc,.card:focus-visible .disc{background:var(--accent);border-color:var(--accent);color:var(--on-accent);scale:1.05}
+.card:hover .disc svg,.card:focus-visible .disc svg{translate:2px -2px}
+.card:focus-visible{outline:3px solid var(--accent);outline-offset:6px}
+@media (prefers-reduced-motion:reduce){.cover,.disc,.disc svg{transition:none}}
+.ctitle{margin:16px 0 0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.cdesc{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.tags{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0}
+.tags li{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:6px;
+background:var(--booked);color:var(--fg)}
 .topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--card);
 border-bottom:1px solid var(--line)}
 .back{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600;text-decoration:none}
