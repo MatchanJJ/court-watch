@@ -161,38 +161,18 @@ type Read = { date: string; ms: number; courts: unknown };
 
 async function saveSuccess(db: D1Database, v: VenueRow, now: Date, reads: Read[]) {
   const at = now.toISOString();
-  // A day whose courts match the saved fingerprint only gets a new fetched_at: no need to resend its JSON.
-  const saved = new Map(
-    (
-      await db
-        .prepare('select play_date, courts_hash from snapshots where venue_id = ?')
-        .bind(v.id)
-        .all<{ play_date: string; courts_hash: string | null }>()
-    ).results.map((r) => [r.play_date, r.courts_hash]),
-  );
   const snap = db.prepare(
-    `insert into snapshots (venue_id, play_date, fetched_at, courts_json, courts_hash) values (?, ?, ?, ?, ?)
-     on conflict (venue_id, play_date) do update set fetched_at = excluded.fetched_at,
-       courts_json = excluded.courts_json, courts_hash = excluded.courts_hash`,
-  );
-  const touch = db.prepare(
-    'update snapshots set fetched_at = ? where venue_id = ? and play_date = ?',
+    `insert into snapshots (venue_id, play_date, fetched_at, courts_json) values (?, ?, ?, ?)
+     on conflict (venue_id, play_date) do update set fetched_at = excluded.fetched_at, courts_json = excluded.courts_json`,
   );
   const check = db.prepare(
     "insert into checks (venue_id, play_date, started_at, duration_ms, outcome) values (?, ?, ?, ?, 'ok')",
   );
-  const writes = await Promise.all(
-    reads.map(async (r) => {
-      const json = JSON.stringify(r.courts);
-      const hash = await fingerprint(json);
-      return saved.get(r.date) === hash
-        ? touch.bind(at, v.id, r.date)
-        : snap.bind(v.id, r.date, at, json, hash);
-    }),
-  );
   await db.batch([
-    ...writes,
-    ...reads.map((r) => check.bind(v.id, r.date, at, r.ms)),
+    ...reads.flatMap((r) => [
+      snap.bind(v.id, r.date, at, JSON.stringify(r.courts)),
+      check.bind(v.id, r.date, at, r.ms),
+    ]),
     db
       .prepare(
         `insert into venue_health (venue_id, last_success_at, failures_in_row) values (?, ?, 0)
@@ -201,11 +181,6 @@ async function saveSuccess(db: D1Database, v: VenueRow, now: Date, reads: Read[]
       )
       .bind(v.id, at),
   ]);
-}
-
-async function fingerprint(json: string): Promise<string> {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(json));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 async function saveFailure(

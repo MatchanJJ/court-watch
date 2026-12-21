@@ -43,12 +43,16 @@ async function seed(freshMin: number, staleMin: number) {
   ).run();
   const d = tomorrow();
   await env.DB.batch([
-    env.DB.prepare(
-      'insert into snapshots (venue_id, play_date, fetched_at, courts_json) values (1, ?, ?, ?)',
-    ).bind(d, minutesAgo(freshMin), courts(d)),
-    env.DB.prepare(
-      'insert into snapshots (venue_id, play_date, fetched_at, courts_json) values (2, ?, ?, ?)',
-    ).bind(d, minutesAgo(staleMin), courts(d)),
+    env.DB.prepare('insert into snapshots values (1, ?, ?, ?)').bind(
+      d,
+      minutesAgo(freshMin),
+      courts(d),
+    ),
+    env.DB.prepare('insert into snapshots values (2, ?, ?, ?)').bind(
+      d,
+      minutesAgo(staleMin),
+      courts(d),
+    ),
   ]);
 }
 
@@ -151,9 +155,7 @@ describe('GET /', () => {
     });
     // Most open over the whole day (5), but none from 7 PM.
     const early = [{ courtKey: 'a', courtName: 'Court A', slots: [6, 7, 8, 9, 10].map(slot) }];
-    await env.DB.prepare(
-      'insert into snapshots (venue_id, play_date, fetched_at, courts_json) values (4, ?, ?, ?)',
-    )
+    await env.DB.prepare('insert into snapshots values (4, ?, ?, ?)')
       .bind(d, minutesAgo(6), JSON.stringify(early))
       .run();
     const order = (body: string) =>
