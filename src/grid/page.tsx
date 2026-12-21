@@ -1,6 +1,6 @@
 import { raw } from 'hono/html';
 import { addDays } from '../readers/time';
-import { manila, playDates } from '../time';
+import { manila } from '../time';
 import type { Cell, Day, Match, VenueDay } from './model';
 
 export type PageQuery = {
@@ -73,18 +73,20 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
         <header>
           <h1>Court Watch</h1>
           <p class="sub">Open pickleball courts in Panabo. Book on each venue's own site.</p>
-          <nav class="chips" aria-label="Date">
-            {playDates(now, 7).map((d) => (
-              <a
-                href={href(d, { ...q, slot: undefined })}
-                aria-current={d === day.date ? 'date' : undefined}
-              >
-                {dateChip(d, today)}
-              </a>
-            ))}
-          </nav>
           <form method="get" action="/" class="filters">
-            <input type="hidden" name="date" value={day.date} />
+            <label>
+              Day
+              {/* Native calendar, limited to the 7 days the grid covers; picking a day reloads. */}
+              <input
+                type="date"
+                name="date"
+                value={day.date}
+                min={today}
+                max={addDays(today, 6)}
+                required
+                onchange="this.form.requestSubmit()"
+              />
+            </label>
             {q.hide.length > 0 && <input type="hidden" name="hide" value={q.hide.join(',')} />}
             <label>
               From
@@ -314,13 +316,9 @@ font-variant-numeric:tabular-nums;color-scheme:light dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-size:15px;line-height:1.4}
 header,main{padding:12px 16px;max-width:1200px;margin:0 auto}h1{margin:0;font-size:22px}
 .sub{margin:2px 0 10px;color:var(--muted)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-.chips a{flex:none;min-height:44px;padding:0 14px;display:flex;align-items:center;border:1px solid var(--line);
-border-radius:22px;color:var(--fg);text-decoration:none;background:var(--card)}
-.chips a[aria-current]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:10px}
 .filters label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:2px}
-select,button{min-height:44px;font:inherit;padding:0 10px;border-radius:8px;border:1px solid var(--line);
+select,button,input{min-height:44px;font:inherit;padding:0 10px;border-radius:8px;border:1px solid var(--line);
 background:var(--card);color:var(--fg)}
 button{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .filters a{min-height:44px;display:flex;align-items:center;color:var(--accent)}
