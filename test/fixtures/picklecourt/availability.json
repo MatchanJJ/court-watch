@@ -1,0 +1,253 @@
+{
+  "data": {
+    "facility_id": 27,
+    "date": "2026-12-22",
+    "courts": [
+      {
+        "court_id": 88,
+        "court_name": "Court # 1",
+        "court_number": "1",
+        "status": "active",
+        "slots": [
+          {
+            "time": "08:00",
+            "status": "blocked",
+            "price": 200,
+            "block_reason": "<redacted>",
+            "block_category": "private_event"
+          },
+          {
+            "time": "09:00",
+            "status": "blocked",
+            "price": 200,
+            "block_reason": "<redacted>",
+            "block_category": "private_event"
+          },
+          {
+            "time": "10:00",
+            "status": "blocked",
+            "price": 200,
+            "block_reason": "<redacted>",
+            "block_category": "private_event"
+          },
+          {
+            "time": "11:00",
+            "status": "available",
+            "price": 200
+          },
+          {
+            "time": "12:00",
+            "status": "available",
+            "price": 200
+          },
+          {
+            "time": "13:00",
+            "status": "available",
+            "price": 200
+          },
+          {
+            "time": "14:00",
+            "status": "available",
+            "price": 200
+          },
+          {
+            "time": "15:00",
+            "status": "booked",
+            "price": 200
+          },
+          {
+            "time": "16:00",
+            "status": "booked",
+            "price": 200
+          },
+          {
+            "time": "17:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "18:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "19:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "20:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "21:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "22:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "23:00",
+            "status": "available",
+            "price": 250
+          }
+        ]
+      },
+      {
+        "court_id": 89,
+        "court_name": "Court # 2",
+        "court_number": "2",
+        "status": "active",
+        "slots": [
+          {
+            "time": "08:00",
+            "status": "blocked",
+            "price": 200,
+            "block_reason": "<redacted>",
+            "block_category": "private_event"
+          },
+          {
+            "time": "09:00",
+            "status": "blocked",
+            "price": 200,
+            "block_reason": "<redacted>",
+            "block_category": "private_event"
+          },
+          {
+            "time": "10:00",
+            "status": "blocked",
+            "price": 200,
+            "block_reason": "<redacted>",
+            "block_category": "private_event"
+          },
+          {
+            "time": "11:00",
+            "status": "available",
+            "price": 200
+          },
+          {
+            "time": "12:00",
+            "status": "available",
+            "price": 200
+          },
+          {
+            "time": "13:00",
+            "status": "available",
+            "price": 200
+          },
+          {
+            "time": "14:00",
+            "status": "available",
+            "price": 200
+          },
+          {
+            "time": "15:00",
+            "status": "available",
+            "price": 200
+          },
+          {
+            "time": "16:00",
+            "status": "available",
+            "price": 200
+          },
+          {
+            "time": "17:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "18:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "19:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "20:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "21:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "22:00",
+            "status": "available",
+            "price": 250
+          },
+          {
+            "time": "23:00",
+            "status": "available",
+            "price": 250
+          }
+        ]
+      }
+    ],
+    "rate_periods": [
+      {
+        "name": "Morning",
+        "start_time": "08:00",
+        "end_time": "12:00",
+        "price": 200,
+        "promo_enabled": false,
+        "promo_price": null,
+        "promo_active": false,
+        "promo_hide_original": false,
+        "min_booking_duration": 1,
+        "time_slot_rule": "flexible",
+        "sort_order": 0,
+        "day_of_week": null,
+        "special": false,
+        "court_ids": []
+      },
+      {
+        "name": "Afternoon",
+        "start_time": "12:00",
+        "end_time": "17:00",
+        "price": 200,
+        "promo_enabled": false,
+        "promo_price": null,
+        "promo_active": false,
+        "promo_hide_original": false,
+        "min_booking_duration": 1,
+        "time_slot_rule": "flexible",
+        "sort_order": 1,
+        "day_of_week": null,
+        "special": false,
+        "court_ids": []
+      },
+      {
+        "name": "Evening",
+        "start_time": "17:00",
+        "end_time": "00:00",
+        "price": 250,
+        "promo_enabled": false,
+        "promo_price": null,
+        "promo_active": false,
+        "promo_hide_original": false,
+        "min_booking_duration": 1,
+        "time_slot_rule": "flexible",
+        "sort_order": 2,
+        "day_of_week": null,
+        "special": false,
+        "court_ids": []
+      }
+    ],
+    "day_start_hour": 8,
+    "continue_night_after_midnight": false,
+    "special_dates": [],
+    "bookable_from": "2026-12-22",
+    "convenience_fee": 10,
+    "merge_system_usage_fee_display": false,
+    "venue_fee_per_hour": 0
+  }
+}

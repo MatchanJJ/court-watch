@@ -1,0 +1,19 @@
+{
+  "data": [
+    {
+      "id": 26,
+      "slug": "pick-a-ball-paradise",
+      "name": "Pick-A-Ball Zone",
+      "domain": "pick-a-ballzone.picklecourt.ph",
+      "booking_type": "internal",
+      "is_coming_soon": false,
+      "facilities": [
+        {
+          "id": 27,
+          "slug": "pick-a-ball-zone-27",
+          "name": "Pick-A-Ball Zone"
+        }
+      ]
+    }
+  ]
+}

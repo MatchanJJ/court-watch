@@ -1,0 +1,9 @@
+{
+  "operatingHours": {
+    "open_time": "06:00:00",
+    "close_time": "00:00:00",
+    "is_open": true
+  },
+  "source": "weekly",
+  "note": null
+}

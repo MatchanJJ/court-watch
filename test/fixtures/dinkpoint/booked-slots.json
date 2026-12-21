@@ -1,0 +1,47 @@
+[
+  {
+    "court_id": "a132b6e3-38d4-43c5-b6b4-c391201069a9",
+    "start_time": "20:00:00",
+    "status": "confirmed"
+  },
+  {
+    "court_id": "a132b6e3-38d4-43c5-b6b4-c391201069a9",
+    "start_time": "21:00:00",
+    "status": "confirmed"
+  },
+  {
+    "court_id": "e893ee2d-dd2c-4b79-9143-26b09b3617fb",
+    "start_time": "20:00:00",
+    "status": "confirmed"
+  },
+  {
+    "court_id": "e893ee2d-dd2c-4b79-9143-26b09b3617fb",
+    "start_time": "21:00:00",
+    "status": "confirmed"
+  },
+  {
+    "court_id": "9291710c-91e9-4115-9c0f-bcff331ea27d",
+    "start_time": "21:00:00",
+    "status": "confirmed"
+  },
+  {
+    "court_id": "9291710c-91e9-4115-9c0f-bcff331ea27d",
+    "start_time": "20:00:00",
+    "status": "confirmed"
+  },
+  {
+    "court_id": "a132b6e3-38d4-43c5-b6b4-c391201069a9",
+    "start_time": "19:00:00",
+    "status": "confirmed"
+  },
+  {
+    "court_id": "e893ee2d-dd2c-4b79-9143-26b09b3617fb",
+    "start_time": "19:00:00",
+    "status": "confirmed"
+  },
+  {
+    "court_id": "9291710c-91e9-4115-9c0f-bcff331ea27d",
+    "start_time": "19:00:00",
+    "status": "confirmed"
+  }
+]
