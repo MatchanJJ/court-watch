@@ -114,7 +114,13 @@ describe('GET /', () => {
 
   it('falls back to today for a date outside the 7 shown', async () => {
     const { body } = await get('/?date=2020-01-01');
-    expect(body).toMatch(/aria-current="date"[^>]*>Today</);
+    const today = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+    // The calendar shows today and offers only the 7 days the grid covers.
+    expect(body).toMatch(
+      new RegExp(
+        `type="date" name="date" value="${today}" min="${today}" max="\\d{4}-\\d{2}-\\d{2}"`,
+      ),
+    );
   });
 });
 
