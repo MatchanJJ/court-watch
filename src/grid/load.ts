@@ -9,6 +9,7 @@ export async function loadDay(
   date: string,
   now: Date,
   window: { from?: number; to?: number } = {},
+  cacheS = 0,
 ): Promise<Day> {
   const settings = await loadSettings(db);
   const [venues, snaps] = await Promise.all([
@@ -23,7 +24,8 @@ export async function loadDay(
   return buildDay({
     date,
     now,
-    staleAfterMin: settings.stale_after_min,
+    // A cached copy is shown for up to cacheS more seconds; it must not show open past the stale limit.
+    staleAfterMin: settings.stale_after_min - cacheS / 60,
     window,
     venues: venues.results.map((v) => ({ id: v.id, name: v.name, bookingUrl: v.booking_url })),
     snapshots: snaps.results.map((s) => ({

@@ -59,7 +59,11 @@ async function seed(freshMin: number, staleMin: number) {
 const get = async (path: string) => {
   const res = await app.request(path, {}, env);
   // Text nodes escape ' as &#39;; decode it so assertions read like the page.
-  return { status: res.status, body: (await res.text()).replaceAll('&#39;', "'") };
+  return {
+    status: res.status,
+    headers: res.headers,
+    body: (await res.text()).replaceAll('&#39;', "'"),
+  };
 };
 
 beforeEach(() => seed(6, 50));
@@ -97,6 +101,19 @@ describe('GET /', () => {
     expect(stale).toContain('Book on Supreme Court');
     const never = (await get(`/?date=${tomorrow()}&venue=3`)).body;
     expect(never).toContain(`aria-label="7 PM, can't tell"`);
+  });
+
+  it('is cached for a minute, so data that would go stale within it already shows as stale', async () => {
+    const { headers } = await get(`/?date=${tomorrow()}`);
+    expect(headers.get('cache-control')).toBe('public, max-age=60');
+    await seed(44, 50); // 44 min old now, 45 by the end of the cached copy's minute
+    const { body } = await get(`/?date=${tomorrow()}&venue=1`);
+    expect(body).not.toMatch(/aria-label="[^"]*, open"/);
+  });
+
+  it('marks every other response as not cacheable', async () => {
+    expect((await get('/health')).headers.get('cache-control')).toBe('no-store');
+    expect((await get('/admin')).headers.get('cache-control')).toBe('no-store');
   });
 
   it('says so for a venue that is not saved', async () => {

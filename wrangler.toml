@@ -23,5 +23,10 @@ queue = "court-watch-checks"
 max_batch_size = 1
 max_retries = 1
 
+# Workers Caching: a cached page is served without running the Worker (no CPU). Only responses
+# that send Cache-Control: public are stored; everything else is marked no-store in src/index.tsx.
+[cache]
+enabled = true
+
 [observability]
 enabled = true

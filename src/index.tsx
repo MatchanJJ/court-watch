@@ -7,6 +7,15 @@ import { GridPage, type PageQuery } from './grid/page';
 
 export const app = new Hono<{ Bindings: Env }>();
 
+// With Workers Caching on, a response with no Cache-Control would be cached by default (2 h for a 200).
+app.use('*', async (c, next) => {
+  await next();
+  if (!c.res.headers.has('cache-control')) c.res.headers.set('cache-control', 'no-store');
+});
+
+/** Public pages are cached this long; data that would turn stale within it already shows as stale. */
+const PAGE_CACHE_S = 60;
+
 app.get('/health', (c) => c.json({ ok: true }));
 app.route('/admin', admin);
 
@@ -25,20 +34,20 @@ app.get('/', async (c) => {
     venue: int(c.req.query('venue'), 1, 1_000_000),
     slot: c.req.query('slot'),
   };
-  const day = await loadDay(c.env.DB, date, now, { from: q.from, to: q.to });
+  const day = await loadDay(c.env.DB, date, now, { from: q.from, to: q.to }, PAGE_CACHE_S);
   const matches =
     q.from != null || q.hours != null
       ? findSlots(day, { from: q.from ?? 0, hours: q.hours ?? 1 })
       : null;
-  c.header('cache-control', 'public, max-age=60');
+  c.header('cache-control', `public, max-age=${PAGE_CACHE_S}`);
   return c.html(<GridPage day={day} now={now} q={q} matches={matches} />);
 });
 
 // For Court Split later: the same data the grid shows, stale rule applied.
 app.get('/api/day', async (c) => {
   const now = new Date();
-  const day = await loadDay(c.env.DB, pickDate(c.req.query('date'), now), now);
-  c.header('cache-control', 'public, max-age=60');
+  const day = await loadDay(c.env.DB, pickDate(c.req.query('date'), now), now, {}, PAGE_CACHE_S);
+  c.header('cache-control', `public, max-age=${PAGE_CACHE_S}`);
   return c.json(day);
 });
 
