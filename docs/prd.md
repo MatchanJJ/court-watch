@@ -25,7 +25,7 @@ Five Panabo venues take bookings on five different sites, so finding an open cou
 - FR-1 The page shows every active venue’s courts for a chosen date, today to 6 days ahead, one column per hour (or half hour where a venue books by 30 minutes).
 - FR-2 Each cell is open, booked, closed (outside opening hours) or can’t tell.
 - FR-3 Each venue shows when it was last checked. Slots older than 45 minutes show as can’t tell, with “can’t check right now”.
-- FR-4 Filters: a time window and a number of hours in a row; venues can be hidden.
+- FR-4 Filters: a time range (From and To); the search lists courts free for the whole range.
 - FR-5 Find a slot: one line per venue that has the asked-for hours free in a row, with its courts.
 - FR-6 Tapping an open cell shows venue, court, time and price per hour (when known) and a Book button.
 - FR-7 Book opens the venue’s booking page, on the chosen date when the reader supports a direct link.

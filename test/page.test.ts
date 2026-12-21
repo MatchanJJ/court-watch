@@ -131,16 +131,24 @@ describe('GET /', () => {
     expect(body).toContain(':root[data-theme=dark]{');
   });
 
-  it('answers "from 7 PM, 2 hours" from saved data only', async () => {
-    const { body } = await get(`/?date=${tomorrow()}&from=19&hours=2`);
-    expect(body).toMatch(/2 hours free from 7 PM/);
+  it('answers "7 PM to 9 PM" from saved data only', async () => {
+    const { body } = await get(`/?date=${tomorrow()}&from=19&to=21`);
+    expect(body).toMatch(/Free 7 PM to 9 PM, /);
     expect(body).toMatch(/<strong>HomeCourt<\/strong><span>Court 1, 7 PM–9 PM<\/span>/);
     expect(body).not.toMatch(/<strong>Supreme Court<\/strong>/);
   });
 
   it('says so when nothing is free', async () => {
-    const { body } = await get(`/?date=${tomorrow()}&from=19&hours=3`);
-    expect(body).toContain('Nothing free from 7 PM for 3 hours. Try another time or day.');
+    const { body } = await get(`/?date=${tomorrow()}&from=19&to=22`);
+    expect(body).toContain(
+      'No court is free the whole time 7 PM to 10 PM. Try a shorter range or another day.',
+    );
+  });
+
+  it('asks for an end after the start', async () => {
+    const { body } = await get(`/?date=${tomorrow()}&from=19&to=19`);
+    expect(body).toContain('Pick a To time after 7 PM.');
+    expect(body).not.toContain('class="found"');
   });
 
   it('opens the slot sheet for an open cell only', async () => {

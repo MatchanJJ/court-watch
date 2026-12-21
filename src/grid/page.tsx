@@ -1,12 +1,11 @@
 import { raw } from 'hono/html';
 import { addDays } from '../readers/time';
 import { manila } from '../time';
-import type { Cell, Day, Match, VenueDay } from './model';
+import { searchHours, type Cell, type Day, type Match, type VenueDay } from './model';
 
 export type PageQuery = {
   from?: number;
   to?: number;
-  hours?: number;
   /** The venue whose timeslots are open; none means the dashboard of venue cards. */
   venue?: number;
   slot?: string;
@@ -48,7 +47,6 @@ function href(date: string, q: PageQuery, over: Partial<PageQuery> = {}): string
   const p = new URLSearchParams({ date });
   if (m.from != null) p.set('from', String(m.from));
   if (m.to != null) p.set('to', String(m.to));
-  if (m.hours != null) p.set('hours', String(m.hours));
   if (m.venue != null) p.set('venue', String(m.venue));
   if (m.slot) p.set('slot', m.slot);
   return `/?${p}`;
@@ -61,6 +59,14 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
   const sheet = q.slot && q.venue != null ? findSheet(day, q.venue, q.slot) : null;
   const venue = q.venue != null ? day.venues.find((v) => v.id === q.venue) : undefined;
   const options = Array.from({ length: 24 }, (_, i) => i + 4); // 4 AM to 3 AM next day
+  const ends = options.map((h) => h + 1); // 5 AM to 4 AM next day
+  const hours = searchHours(q);
+  const range =
+    q.from != null && q.to != null
+      ? `${hourLabel(q.from)} to ${hourLabel(q.to)}`
+      : q.from != null
+        ? `from ${hourLabel(q.from)}`
+        : `before ${hourLabel(q.to ?? 0)}`;
 
   return (
     <html lang="en">
@@ -165,34 +171,39 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
               </select>
             </label>
             <label>
-              Hours in a row
-              <select name="hours">
-                <option value="">Any</option>
-                {[1, 2, 3, 4].map((n) => (
-                  <option value={n} selected={q.hours === n}>
-                    {n}
+              To
+              <select name="to">
+                <option value="">Any time</option>
+                {ends.map((h) => (
+                  <option value={h} selected={q.to === h}>
+                    {hourLabel(h)}
                   </option>
                 ))}
               </select>
             </label>
             <button type="submit">Find a slot</button>
-            {(q.from != null || q.hours != null) && (
+            {(q.from != null || q.to != null) && (
               <a href={href(day.date, { venue: q.venue })}>Clear</a>
             )}
           </form>
         </header>
 
         <main>
+          {q.from != null && q.to != null && q.to <= q.from && (
+            <p class="empty" role="status">
+              Pick a To time after {hourLabel(q.from)}.
+            </p>
+          )}
           {matches && (
             <section class="found" aria-live="polite">
               <h2>
-                {q.hours ?? 1} {(q.hours ?? 1) === 1 ? 'hour' : 'hours'} free from{' '}
-                {hourLabel(q.from ?? 0)}, {dateChip(day.date, today).toLowerCase()}
+                Free {range}, {dateChip(day.date, today).toLowerCase()}
               </h2>
               {matches.length === 0 ? (
                 <p class="empty">
-                  Nothing free from {hourLabel(q.from ?? 0)} for {q.hours ?? 1}{' '}
-                  {(q.hours ?? 1) === 1 ? 'hour' : 'hours'}. Try another time or day.
+                  {q.from != null && q.to != null
+                    ? `No court is free the whole time ${range}. Try a shorter range or another day.`
+                    : `Nothing free ${range}. Try another time or day.`}
                 </p>
               ) : (
                 <ul>
@@ -202,8 +213,7 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
                       <li>
                         <strong>{m.venueName}</strong>
                         <span>
-                          {m.courts.join(', ')}, {hourLabel(m.start)}–
-                          {hourLabel(m.start + (q.hours ?? 1))}
+                          {m.courts.join(', ')}, {hourLabel(m.start)}–{hourLabel(m.start + hours)}
                         </span>
                         <span class="price">{peso(m.priceCentavos)}</span>
                         <a href={href(day.date, { ...q, venue: v.id, slot: undefined })}>
