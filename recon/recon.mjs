@@ -24,7 +24,11 @@ export const SITES = {
     pickDate: async (p) => {
       await p.getByText('Court Availability').first().click();
       await p.waitForLoadState('networkidle').catch(() => {});
-      await p.getByText(String(DAY), { exact: true }).first().click({ timeout: 8000 }).catch(() => {});
+      await p
+        .getByText(String(DAY), { exact: true })
+        .first()
+        .click({ timeout: 8000 })
+        .catch(() => {});
     },
   },
   dinkhubs: {
@@ -36,7 +40,11 @@ export const SITES = {
     pickDate: async (p) => {
       await p.getByText('Book a Court').first().click();
       await p.waitForLoadState('networkidle').catch(() => {});
-      await p.getByText(String(DAY), { exact: true }).first().click({ timeout: 8000 }).catch(() => {});
+      await p
+        .getByText(String(DAY), { exact: true })
+        .first()
+        .click({ timeout: 8000 })
+        .catch(() => {});
     },
   },
   supremecourt: {
@@ -44,14 +52,22 @@ export const SITES = {
     pickDate: async (p) => {
       await p.getByText('BOOK NOW').first().click();
       await p.waitForLoadState('networkidle').catch(() => {});
-      await p.getByText(String(DAY), { exact: true }).first().click({ timeout: 8000 }).catch(() => {});
+      await p
+        .getByText(String(DAY), { exact: true })
+        .first()
+        .click({ timeout: 8000 })
+        .catch(() => {});
     },
   },
 };
 
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SITES);
 const browser = await chromium.launch();
-const baseUA = await browser.newPage().then(async (p) => { const ua = await p.evaluate(() => navigator.userAgent); await p.close(); return ua; });
+const baseUA = await browser.newPage().then(async (p) => {
+  const ua = await p.evaluate(() => navigator.userAgent);
+  await p.close();
+  return ua;
+});
 
 for (const id of ids) {
   const site = SITES[id];
@@ -77,7 +93,10 @@ for (const id of ids) {
     }
     const n = log.length;
     // Full JSON bodies stay in out/ (gitignored); fixtures are scrubbed copies of these.
-    if (/json/.test(res.headers()['content-type'] ?? '')) await writeFile(new URL(`body-${String(n).padStart(2, '0')}.json`, dir), body).catch(() => {});
+    if (/json/.test(res.headers()['content-type'] ?? ''))
+      await writeFile(new URL(`body-${String(n).padStart(2, '0')}.json`, dir), body).catch(
+        () => {},
+      );
     log.push({
       t: new Date().toISOString(),
       type,
@@ -101,14 +120,20 @@ for (const id of ids) {
     if (site.pickDate) {
       await site.pickDate(page);
       await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
-      await page.screenshot({ path: new URL('after-date.png', dir).pathname.slice(1), fullPage: true });
+      await page.screenshot({
+        path: new URL('after-date.png', dir).pathname.slice(1),
+        fullPage: true,
+      });
     }
   } catch (e) {
     error = String(e);
   }
   const text = await page.innerText('body').catch(() => '');
   const html = await page.content().catch(() => '');
-  await writeFile(new URL('requests.json', dir), JSON.stringify({ site: site.url, error, log }, null, 2));
+  await writeFile(
+    new URL('requests.json', dir),
+    JSON.stringify({ site: site.url, error, log }, null, 2),
+  );
   await writeFile(new URL('page.txt', dir), text);
   await writeFile(new URL('page.html', dir), html);
   console.log(`${id}: ${log.length} requests${error ? ' ERROR ' + error.split('\n')[0] : ''}`);
@@ -119,5 +144,7 @@ await browser.close();
 // Keeps header names and masks values that could be tokens, so out/ never holds a usable secret.
 function maskHeaders(h) {
   const secret = /authorization|apikey|api-key|cookie|token/i;
-  return Object.fromEntries(Object.entries(h).map(([k, v]) => [k, secret.test(k) ? `<${v.length} chars>` : v]));
+  return Object.fromEntries(
+    Object.entries(h).map(([k, v]) => [k, secret.test(k) ? `<${v.length} chars>` : v]),
+  );
 }

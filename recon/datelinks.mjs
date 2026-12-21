@@ -11,9 +11,22 @@ const b = await chromium.launch();
 for (const url of CANDIDATES) {
   const p = await b.newPage();
   const asked = [];
-  p.on('request', (r) => { if (/date=|apptDate=|booking_date|block_date/.test(r.url())) asked.push(decodeURIComponent(r.url()).match(/(apptDate|date|booking_date|block_date)=[^&]*/g)?.join(' ')); });
-  await p.goto(url, { waitUntil: 'networkidle', timeout: 45000 }).catch((e) => asked.push('ERR ' + e.message.split('\n')[0]));
-  console.log(url.slice(0, 70), '\n   feeds asked for:', [...new Set(asked)].slice(0, 6).join(' | '));
+  p.on('request', (r) => {
+    if (/date=|apptDate=|booking_date|block_date/.test(r.url()))
+      asked.push(
+        decodeURIComponent(r.url())
+          .match(/(apptDate|date|booking_date|block_date)=[^&]*/g)
+          ?.join(' '),
+      );
+  });
+  await p
+    .goto(url, { waitUntil: 'networkidle', timeout: 45000 })
+    .catch((e) => asked.push('ERR ' + e.message.split('\n')[0]));
+  console.log(
+    url.slice(0, 70),
+    '\n   feeds asked for:',
+    [...new Set(asked)].slice(0, 6).join(' | '),
+  );
   await p.close();
 }
 await b.close();
