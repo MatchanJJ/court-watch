@@ -180,7 +180,7 @@ describe('GET /', () => {
   it('opens the slot sheet for an open cell only', async () => {
     const open = await get(`/?date=${tomorrow()}&venue=1&slot=1-19`);
     expect(open.body).toMatch(
-      /<dialog open[^>]*>.*HomeCourt.*Court 1, 7 PM–8 PM.*₱300\/hr.*Book on HomeCourt/s,
+      /<dialog open[^>]*>.*HomeCourt.*Court 1, 7 PM–8 PM.*₱300\/hr.*class="book book-cta"[^>]*>Book on HomeCourt/s,
     );
     const stale = await get(`/?date=${tomorrow()}&venue=2&slot=1-19`);
     expect(stale.body).not.toContain('<dialog');
