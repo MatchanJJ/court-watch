@@ -1,34 +1,18 @@
 import { env } from 'cloudflare:workers';
-import { sign } from 'hono/jwt';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import availability from './fixtures/dinkhubs/availability.json?raw';
 import courts from './fixtures/dinkhubs/courts.json?raw';
 import { app } from '../src/index';
 
-const TEAM = 'courtwatch-test.cloudflareaccess.com';
-const AUD = 'test-aud-123';
+const PASSWORD = 'correct horse battery staple';
 const ORIGIN = 'https://court-watch.test';
-let privateJwk: JsonWebKey & { kid: string };
-let publicJwk: JsonWebKey & { kid: string };
+const cfg = { ...env, ADMIN_PASSWORD: PASSWORD } as Env;
+const basic = (user: string, pw: string) => `Basic ${btoa(`${user}:${pw}`)}`;
 
-const cfg = { ...env, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD } as Env;
-const token = (over: Record<string, unknown> = {}) =>
-  sign(
-    {
-      iss: `https://${TEAM}`,
-      aud: [AUD],
-      email: 'mark@example.com',
-      exp: Math.floor(Date.now() / 1000) + 600,
-      ...over,
-    },
-    privateJwk,
-    'RS256',
-  );
-
-async function req(path: string, init: RequestInit & { jwt?: string | null } = {}, e: Env = cfg) {
+async function req(path: string, init: RequestInit & { auth?: string | null } = {}, e: Env = cfg) {
   const headers = new Headers(init.headers);
-  const jwt = init.jwt === undefined ? await token() : init.jwt;
-  if (jwt) headers.set('cf-access-jwt-assertion', jwt);
+  const auth = init.auth === undefined ? basic('admin', PASSWORD) : init.auth;
+  if (auth) headers.set('authorization', auth);
   if (init.method === 'POST' && !headers.has('origin')) headers.set('origin', ORIGIN);
   const res = await app.request(`${ORIGIN}${path}`, { ...init, headers }, e);
   return { status: res.status, body: (await res.text()).replaceAll('&#39;', "'"), res };
@@ -37,29 +21,6 @@ const form = (data: Record<string, string>) => ({
   method: 'POST',
   headers: { 'content-type': 'application/x-www-form-urlencoded' },
   body: new URLSearchParams(data).toString(),
-});
-
-beforeAll(async () => {
-  const pair = (await crypto.subtle.generateKey(
-    {
-      name: 'RSASSA-PKCS1-v1_5',
-      modulusLength: 2048,
-      publicExponent: new Uint8Array([1, 0, 1]),
-      hash: 'SHA-256',
-    },
-    true,
-    ['sign', 'verify'],
-  )) as CryptoKeyPair;
-  privateJwk = {
-    ...((await crypto.subtle.exportKey('jwk', pair.privateKey)) as JsonWebKey),
-    kid: 'k1',
-    alg: 'RS256',
-  };
-  publicJwk = {
-    ...((await crypto.subtle.exportKey('jwk', pair.publicKey)) as JsonWebKey),
-    kid: 'k1',
-    alg: 'RS256',
-  };
 });
 
 const realFetch = globalThis.fetch;
@@ -73,10 +34,9 @@ beforeEach(async () => {
     `insert into venues (id, name, booking_url, reader_id, reader_config, opens_at, closes_at) values
      (1, 'Pickle Zone Panabo', 'https://picklezonepanabo.dinkhubs.com', 'dinkhubs', '{"origin":"https://picklezonepanabo.dinkhubs.com"}', '05:00', '24:00')`,
   ).run();
-  // Access certs, plus the venue feeds a test check reads. Anything else is a test bug.
+  // The venue feeds a test check reads. Anything else is a test bug.
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input instanceof Request ? input.url : input);
-    if (url === `https://${TEAM}/cdn-cgi/access/certs`) return Response.json({ keys: [publicJwk] });
     if (url.endsWith('/api/courts')) return new Response(courts);
     if (url.includes('/api/reservations/availability')) return new Response(availability);
     return realFetch(input);
@@ -85,25 +45,19 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('admin access', () => {
-  it('refuses everyone while Access is not configured', async () => {
+  it('refuses everyone while no password is set', async () => {
     expect((await req('/admin', {}, env)).status).toBe(403);
   });
 
-  it('refuses a missing, forged, expired or wrong-audience token', async () => {
-    expect((await req('/admin', { jwt: null })).status).toBe(403);
-    expect((await req('/admin', { jwt: 'not.a.jwt' })).status).toBe(403);
-    expect(
-      (await req('/admin', { jwt: await token({ exp: Math.floor(Date.now() / 1000) - 60 }) }))
-        .status,
-    ).toBe(403);
-    expect((await req('/admin', { jwt: await token({ aud: ['someone-else'] }) })).status).toBe(403);
-    expect(
-      (await req('/admin', { jwt: await token({ iss: 'https://evil.cloudflareaccess.com' }) }))
-        .status,
-    ).toBe(403);
+  it('asks for the password and refuses a wrong one', async () => {
+    const none = await req('/admin', { auth: null });
+    expect(none.status).toBe(401);
+    expect(none.res.headers.get('www-authenticate')).toMatch(/^Basic/);
+    expect((await req('/admin', { auth: basic('admin', 'guess') })).status).toBe(401);
+    expect((await req('/admin', { auth: basic('mark', PASSWORD) })).status).toBe(401);
   });
 
-  it('lets a valid Access token in', async () => {
+  it('lets the right password in', async () => {
     const r = await req('/admin');
     expect(r.status).toBe(200);
     expect(r.body).toContain('Pickle Zone Panabo');
