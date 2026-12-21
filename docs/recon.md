@@ -9,7 +9,7 @@ Phase 0, 2026-12-21, signed out. Each site was loaded in a real Chromium browser
 | HomeCourt PickleHouse | Custom (Laravel + Alpine) → `homecourt` | **Readable** | 1 (covers every date) | No |
 | Dinkside Panabo | Rezerv → `rezerv` | **Readable** | 1 | No |
 | Pickle Zone Panabo | DinkHubs → `dinkhubs` | **Readable** | 2 (courts + availability) | No |
-| ATP Arena | PickleBuddy (Supabase) → `picklebuddy` | **Readable, derived** | 8 small queries | No |
+| ATP Arena | PickleBuddy (Supabase) → `picklebuddy` | **Readable, derived** | 8 small queries per week | No |
 | Supreme Court | **DulaCo** → `dulaco` | **Readable, derived** | 3 | No |
 | Paddle Top (added 2026-12-22) | Custom (React + Supabase) → `paddletop` | **Readable** | 1 | No |
 | Pick-A-Ball Zone (added 2026-12-22) | **PickleCourt** → `picklecourt` | **Readable** | 2 (venue lookup once per job + availability) | No |
@@ -68,6 +68,7 @@ No venue needs a browser reader. No robots.txt or terms forbids automated readin
   - `bookings?select=court_id,hours_booked,status,booking_date&booking_date=eq.D&status=neq.cancelled`: `hours_booked: [18, 19, 20]`
   - `booking_holds` (live 15-min holds), `open_play_sessions` (court_ids, start_hour, end_hour, is_overnight), `blocked_days`, `court_custom_hours`, `tournaments` (block_booking), `settings` keys `feature_slot_block` and `slot_blocks` (JSON string: `{from, to, courts: [], s, e, reason}`. An empty `courts` list means all courts; there is a real one on 2026-12-25, 06:00–15:00, "Christmas day").
   - Every select is narrowed to the columns we need, so no personal data comes back.
+  - Date filters take a range (`booking_date=gte.D&booking_date=lte.D+6`, verified live 2026-12-22), so the reader asks for a week once per check and splits it by date: 9 requests per check instead of 8 per date.
 - **Derived logic:** a slot is open when the hour is inside that weekday's `weekly_schedule` for the court and not covered by a booking, hold, open play, tournament block, slot block or blocked day. The reader fails as `changed` if `court_custom_hours` is non-empty (not modelled yet).
 - **Slot length:** 60 min.
 - **Booking link:** `/?book=true`; `?date=` is ignored.

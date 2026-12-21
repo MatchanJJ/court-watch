@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
+import { manila } from '../time';
 import { getJson, memo } from './http';
-import { localAt, pesosToCentavos, weekday } from './time';
+import { addDays, localAt, pesosToCentavos, weekday } from './time';
 import { ReaderFailure, type Reader, type SlotStatus } from './types';
 
 // docs/recon.md: ATP Arena — picklebuddy. No open/booked list: availability is the court's
@@ -9,6 +10,9 @@ const REST = 'https://piaekpyoekrcvyzhreqk.supabase.co/rest/v1';
 // Public key served to every visitor in the site's own JS. If it rotates, reads fail as 'blocked'.
 const KEY = 'sb_publishable_Hq6wJ2AGdLjDC-dwKoRKFQ_PIFjp0bN';
 const HEADERS = { apikey: KEY, authorization: `Bearer ${KEY}` };
+// Each query asks for a week at once and the reader splits it by date: 9 requests per check
+// however many dates are due, instead of 8 per date.
+const WEEK = 7;
 
 const Hour = z.int().check(z.minimum(0), z.maximum(48));
 const Company = z.array(z.object({ id: z.string() })).check(z.length(1));
@@ -33,9 +37,14 @@ const Courts = z.array(
   }),
 );
 const Bookings = z.array(
-  z.object({ court_id: z.string(), hours_booked: z.array(Hour), status: z.string() }),
+  z.object({
+    court_id: z.string(),
+    hours_booked: z.array(Hour),
+    status: z.string(),
+    booking_date: z.string(),
+  }),
 );
-const Holds = z.array(z.object({ court_id: z.string(), hour: Hour }));
+const Holds = z.array(z.object({ court_id: z.string(), hour: Hour, date: z.string() }));
 const OpenPlay = z.array(
   z.object({
     court_id: z.nullable(z.string()),
@@ -43,17 +52,18 @@ const OpenPlay = z.array(
     start_hour: Hour,
     end_hour: Hour,
     is_overnight: z.nullable(z.boolean()),
+    session_date: z.string(),
   }),
 );
 const BlockedDays = z.array(z.object({ block_date: z.string() }));
-const CustomHours = z
-  .array(z.unknown())
-  .check(z.maxLength(0, 'court_custom_hours is not modelled yet'));
+const CustomHours = z.array(z.looseObject({ date: z.string() }));
 const Tournaments = z.array(
   z.object({
     court_ids: z.nullable(z.array(z.string())),
     block_start: z.nullable(Hour),
     block_end: z.nullable(Hour),
+    start_date: z.string(),
+    end_date: z.string(),
   }),
 );
 const Settings = z.array(z.object({ key: z.string(), value: z.string() }));
@@ -75,36 +85,49 @@ export const picklebuddy: Reader = {
       get(`companies?select=id&slug=eq.${encodeURIComponent(slug)}`, Company),
     );
     const co = `company_id=eq.${company!.id}`;
+    // The week from today (Manila), which holds every date the planner asks for; any other date
+    // gets its own week from that date.
+    const today = manila(new Date()).date;
+    const from = date >= today && date <= addDays(today, WEEK - 1) ? today : date;
+    const to = addDays(from, WEEK - 1);
+    const span = (col: string) => `${col}=gte.${from}&${col}=lte.${to}`;
     // One at a time: politeness rule is one request per venue at a time.
-    const courts = await get(
-      `courts?select=*&${co}&is_active=eq.true&order=display_order.asc`,
-      Courts,
-    );
-    const bookings = await get(
-      `bookings?select=court_id,hours_booked,status,booking_date&${co}&booking_date=eq.${date}&status=neq.cancelled`,
-      Bookings,
-    );
-    const holds = await get(
-      `booking_holds?select=court_id,hour,date&${co}&date=eq.${date}&expires_at=gt.${new Date().toISOString()}`,
-      Holds,
-    );
-    const openPlay = await get(
-      `open_play_sessions?select=court_id,court_ids,start_hour,end_hour,is_overnight,status&${co}&session_date=eq.${date}&status=neq.cancelled`,
-      OpenPlay,
-    );
-    const blocked = await get(
-      `blocked_days?select=block_date,reason&${co}&block_date=eq.${date}`,
-      BlockedDays,
-    );
-    await get(`court_custom_hours?select=*&${co}&date=eq.${date}`, CustomHours);
-    const tournaments = await get(
-      `tournaments?select=court_ids,block_booking,block_start,block_end,start_date,end_date,status&${co}&block_booking=eq.true&start_date=lte.${date}&end_date=gte.${date}`,
-      Tournaments,
-    );
-    const settings = await get(
-      `settings?select=key,value&${co}&key=in.(feature_slot_block,slot_blocks)`,
-      Settings,
-    );
+    const week = await memo(ctx, `picklebuddy:week:${slug}:${from}`, async () => ({
+      courts: await get(`courts?select=*&${co}&is_active=eq.true&order=display_order.asc`, Courts),
+      bookings: await get(
+        `bookings?select=court_id,hours_booked,status,booking_date&${co}&${span('booking_date')}&status=neq.cancelled`,
+        Bookings,
+      ),
+      holds: await get(
+        `booking_holds?select=court_id,hour,date&${co}&${span('date')}&expires_at=gt.${new Date().toISOString()}`,
+        Holds,
+      ),
+      openPlay: await get(
+        `open_play_sessions?select=court_id,court_ids,start_hour,end_hour,is_overnight,status,session_date&${co}&${span('session_date')}&status=neq.cancelled`,
+        OpenPlay,
+      ),
+      blocked: await get(
+        `blocked_days?select=block_date,reason&${co}&${span('block_date')}`,
+        BlockedDays,
+      ),
+      customHours: await get(`court_custom_hours?select=*&${co}&${span('date')}`, CustomHours),
+      tournaments: await get(
+        `tournaments?select=court_ids,block_booking,block_start,block_end,start_date,end_date,status&${co}&block_booking=eq.true&start_date=lte.${to}&end_date=gte.${from}`,
+        Tournaments,
+      ),
+      settings: await get(
+        `settings?select=key,value&${co}&key=in.(feature_slot_block,slot_blocks)`,
+        Settings,
+      ),
+    }));
+    if (week.customHours.some((x) => x.date === date))
+      throw new ReaderFailure('changed', `picklebuddy: court_custom_hours on ${date} not modelled`);
+    const { courts, settings } = week;
+    const bookings = week.bookings.filter((b) => b.booking_date === date);
+    const holds = week.holds.filter((x) => x.date === date);
+    const openPlay = week.openPlay.filter((p) => p.session_date === date);
+    const blocked = week.blocked.filter((b) => b.block_date === date);
+    const tournaments = week.tournaments.filter((t) => t.start_date <= date && date <= t.end_date);
 
     const setting = (k: string) => settings.find((s) => s.key === k)?.value;
     let slotBlocks: z.infer<typeof SlotBlocks> = [];
