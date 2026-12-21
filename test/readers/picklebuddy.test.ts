@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import blockedDays from '../fixtures/picklebuddy/blocked-days.json?raw';
 import holds from '../fixtures/picklebuddy/booking-holds.json?raw';
 import bookings from '../fixtures/picklebuddy/bookings.json?raw';
@@ -44,6 +44,8 @@ function ctx(over: Partial<Record<string, string>> = {}) {
 }
 
 describe('picklebuddy reader', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('matches PickleBuddy links and keeps the slug', () => {
     expect(picklebuddy.matches(url)).toBe(true);
     expect(v.readerConfig).toEqual({ slug: 'atparena' });
@@ -65,12 +67,12 @@ describe('picklebuddy reader', () => {
     expect(slotAt(days, C1, '2026-12-22T22:00')?.status).toBe('booked');
   });
 
-  it('sends the public key on every request, narrowed to this company and date', async () => {
+  it('sends the public key on every request, narrowed to this company and a week', async () => {
     const c = ctx();
     await picklebuddy.fetchDay(v, '2026-12-22', c);
     for (const s of c.seen) expect(s.headers.get('apikey')).toMatch(/^sb_publishable_/);
     const b = c.seen.find((s) => s.url.includes('/bookings?'))!.url;
-    expect(decodeURIComponent(b)).toContain('booking_date=eq.2026-12-22');
+    expect(decodeURIComponent(b)).toMatch(/booking_date=gte\.[\d-]+&booking_date=lte\.[\d-]+/);
     expect(decodeURIComponent(b)).toContain('company_id=eq.98805633-336e-4d66-b33c-4dbc9ddbb797');
   });
 
@@ -89,6 +91,7 @@ describe('picklebuddy reader', () => {
             end_hour: 9,
             is_overnight: false,
             status: 'open',
+            session_date: '2026-12-22',
           },
         ]),
         tournaments: JSON.stringify([
@@ -121,6 +124,30 @@ describe('picklebuddy reader', () => {
     expect(slotAt(days, C4, '2026-12-22T09:00')?.status).toBe('open');
     expect(slotAt(days, C4, '2026-12-22T21:00')?.status).toBe('closed');
     expect(slotAt(days, C1, '2026-12-22T21:00')?.status).toBe('closed');
+  });
+
+  it('reads a week once per check and splits it by date', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T08:00:00+08:00') });
+    const other = (rows: string, d: string) =>
+      JSON.stringify(
+        (JSON.parse(rows) as Record<string, unknown>[]).map((r) => ({ ...r, booking_date: d })),
+      );
+    // The 22nd's bookings plus the same again on the 23rd: each day sees only its own.
+    const both = JSON.stringify([
+      ...JSON.parse(bookings),
+      ...JSON.parse(other(bookings, '2026-12-23')),
+    ]);
+    const custom = JSON.stringify([{ court_id: 'x', date: '2026-12-24', open_hour: 8 }]);
+    const c = ctx({ bookings: both, customHours: custom });
+    const d22 = await picklebuddy.fetchDay(v, '2026-12-22', c);
+    const d23 = await picklebuddy.fetchDay(v, '2026-12-23', c);
+    expect(count(d22, 'booked')).toBe(15);
+    expect(count(d23, 'booked')).toBe(15);
+    expect(c.seen).toHaveLength(9); // company + 8 week queries, shared by both dates
+    // Custom hours fail only the date they apply to.
+    await expect(picklebuddy.fetchDay(v, '2026-12-24', c)).rejects.toMatchObject({
+      kind: 'changed',
+    });
   });
 
   it('closes every court on a blocked day', async () => {
