@@ -8,6 +8,7 @@ describe('migrations', () => {
     ).all<{ name: string }>();
     expect(results.map((r) => r.name)).toEqual([
       'checks',
+      'login_failures',
       'settings',
       'snapshots',
       'venue_health',

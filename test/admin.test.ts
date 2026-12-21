@@ -26,7 +26,7 @@ const form = (data: Record<string, string>) => ({
 const realFetch = globalThis.fetch;
 beforeEach(async () => {
   await env.DB.batch(
-    ['checks', 'snapshots', 'venue_health', 'venues'].map((t) =>
+    ['checks', 'snapshots', 'venue_health', 'venues', 'login_failures'].map((t) =>
       env.DB.prepare(`delete from ${t}`),
     ),
   );
@@ -55,6 +55,18 @@ describe('admin access', () => {
     expect(none.res.headers.get('www-authenticate')).toMatch(/^Basic/);
     expect((await req('/admin', { auth: basic('admin', 'guess') })).status).toBe(401);
     expect((await req('/admin', { auth: basic('mark', PASSWORD) })).status).toBe(401);
+  });
+
+  it('locks an IP out after 5 wrong passwords, even for the right one', async () => {
+    const from = (ip: string, auth: string) =>
+      req('/admin', { auth, headers: { 'cf-connecting-ip': ip } });
+    for (let i = 0; i < 5; i++)
+      expect((await from('1.2.3.4', basic('admin', `guess${i}`))).status).toBe(401);
+    const locked = await from('1.2.3.4', basic('admin', PASSWORD));
+    expect(locked.status).toBe(429);
+    expect(Number(locked.res.headers.get('retry-after'))).toBeGreaterThan(0);
+    // Another address is not affected.
+    expect((await from('5.6.7.8', basic('admin', PASSWORD))).status).toBe(200);
   });
 
   it('lets the right password in', async () => {
