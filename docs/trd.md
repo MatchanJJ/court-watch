@@ -8,7 +8,7 @@ One Worker handles two jobs. On its timer it picks the checks that are due, runs
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Runtime | Cloudflare Workers with a Cron Trigger | Free, no server, same as Rain Alert |
+| Runtime | Cloudflare Workers with a Cron Trigger and a Queue | Free, no server, same as Rain Alert; the queue splits each run into one invocation per venue so each fits the Workers Free CPU limit (10 ms) |
 | Framework | Hono with TypeScript; pages in Hono JSX, rendered on the server, plus a little client script for filters | One deploy, fast on phones, no front-end build to maintain |
 | Database | Cloudflare D1, raw SQL migrations | Same setup and habits as Rain Alert |
 | Feed checks | Zod schemas for every feed response | A changed feed fails loudly as “site changed” instead of producing wrong slots |
@@ -24,7 +24,7 @@ Only a clean read replaces what players see.
 
 ```mermaid
 flowchart TD
-  cron["Cron trigger<br/>every 15 minutes"] --> planner["Planner<br/>picks due venue + date"] --> reader["Reader for the platform<br/>one request, 10 s timeout"]
+  cron["Cron trigger<br/>every 15 minutes"] --> planner["Planner<br/>picks due venue + date"] --> queue["Queue<br/>one message per venue"] --> reader["Reader for the platform<br/>one request, 10 s timeout"]
   reader <--> feed["Venue's booking feed<br/>outside Court Watch"]
   reader --> check["Zod shape check<br/>keeps court, time, status"]
   check -- ok --> snap["D1 snapshot<br/>replaced only when ok"] --> grid["Grid page<br/>stale after 45 min"] --> players["Players<br/>tap Book on venue's site"]
@@ -120,7 +120,7 @@ create table settings (key text primary key, value text not null);
 
 **Scheduling**
 
-- Cron every 15 minutes. A planner picks the due pairs of venue and date: today and tomorrow every run; days 3 to 7 when the last success is over 60 minutes old; only inside opening hours or the 30 minutes before; never before next\_check\_after.
+- Cron every 15 minutes. A planner picks the due pairs of venue and date: today and tomorrow every run; days 3 to 7 when the last success is over 60 minutes old; only inside opening hours or the 30 minutes before; never before next\_check\_after. The cron only plans: it sends one queue message per due venue (`court-watch-checks`, batch size 1), and each message is checked in its own invocation, its dates one at a time, stopping at the venue's first failure. The request budget applies per venue job.
 - Backoff after failures: skip 1, 2, 4 then 4 runs (at most one check an hour) until a success resets it.
 - Prune checks older than 14 days and snapshots for past dates once a day.
 

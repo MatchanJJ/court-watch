@@ -33,8 +33,16 @@ const MAX_REQUESTS_PER_CHECK = 10;
 
 export type Deps = { fetch: typeof fetch };
 
-/** One cron run: plan, read one venue and date at a time, save (TRD: Check pipeline). */
+/** One venue's due dates for this run; the unit the queue carries (TRD: Check pipeline). */
+export type VenueJob = { venueId: number; dates: string[] };
+
+/** Plan and check every venue in this one invocation. Tests use it; production goes through the queue. */
 export async function runChecks(env: Env, now: Date, deps: Deps): Promise<void> {
+  for (const job of await planRun(env, now)) await checkVenue(env, now, job, deps);
+}
+
+/** Prune once a day, then group the due checks by venue, keeping the planner's order. */
+export async function planRun(env: Env, now: Date): Promise<VenueJob[]> {
   const db = env.DB;
   const settings = await loadSettings(db);
   if (
@@ -45,12 +53,7 @@ export async function runChecks(env: Env, now: Date, deps: Deps): Promise<void> 
 
   const venues = (await db.prepare('select * from venues where is_active = 1').all<VenueRow>())
     .results;
-  const health = new Map(
-    (await db.prepare('select * from venue_health').all<HealthRow>()).results.map((h) => [
-      h.venue_id,
-      h,
-    ]),
-  );
+  const health = (await db.prepare('select * from venue_health').all<HealthRow>()).results;
   const snaps = (
     await db
       .prepare('select venue_id, play_date, fetched_at from snapshots')
@@ -62,8 +65,8 @@ export async function runChecks(env: Env, now: Date, deps: Deps): Promise<void> 
     settings,
     venues: venues.map((v) => ({ id: v.id, opensAt: v.opens_at, closesAt: v.closes_at })),
     health: new Map(
-      [...health].map(([id, h]) => [
-        id,
+      health.map((h) => [
+        h.venue_id,
         { nextCheckAfter: h.next_check_after ? new Date(h.next_check_after) : null },
       ]),
     ),
@@ -71,6 +74,28 @@ export async function runChecks(env: Env, now: Date, deps: Deps): Promise<void> 
       snaps.map((s) => [`${s.venue_id}|${s.play_date}`, new Date(s.fetched_at)]),
     ),
   });
+  const jobs = new Map<number, VenueJob>();
+  for (const { venueId, date } of due) {
+    const job = jobs.get(venueId) ?? { venueId, dates: [] };
+    job.dates.push(date);
+    jobs.set(venueId, job);
+  }
+  console.log(JSON.stringify({ job: 'plan', due: due.length, venues: jobs.size }));
+  return [...jobs.values()];
+}
+
+/**
+ * Read one venue's due dates, one request at a time, and save each. Runs as its own invocation,
+ * so each venue gets the full per-invocation CPU and request limits.
+ */
+export async function checkVenue(env: Env, now: Date, job: VenueJob, deps: Deps): Promise<void> {
+  const db = env.DB;
+  const settings = await loadSettings(db);
+  const row = await db
+    .prepare('select * from venues where id = ? and is_active = 1')
+    .bind(job.venueId)
+    .first<VenueRow>();
+  if (!row) return; // switched off or removed since the plan
 
   let requests = 0;
   const counted = politeFetch(((input, init) => {
@@ -83,14 +108,11 @@ export async function runChecks(env: Env, now: Date, deps: Deps): Promise<void> 
     log: (msg, data) => console.log(JSON.stringify({ job: 'reader', msg, ...data })),
     memo: new Map(),
   };
-  const failedThisRun = new Set<number>();
 
   // Sequential on purpose: one request per venue at a time, and an easy budget to count.
-  for (const { venueId, date } of due) {
-    if (failedThisRun.has(venueId)) continue; // don't hammer a venue that just failed
+  for (const date of job.dates) {
     // shortcut: assumes no check needs more than MAX_REQUESTS_PER_CHECK; raise it with a new reader.
     if (settings.max_requests_per_run - requests <= MAX_REQUESTS_PER_CHECK) break;
-    const row = venues.find((v) => v.id === venueId)!;
     const started = Date.now();
     try {
       const reader = readerById(row.reader_id);
@@ -100,11 +122,11 @@ export async function runChecks(env: Env, now: Date, deps: Deps): Promise<void> 
     } catch (e) {
       const f =
         e instanceof ReaderFailure ? e : new ReaderFailure('changed', `unexpected: ${String(e)}`);
-      failedThisRun.add(venueId);
       await saveFailure(db, row, date, now, Date.now() - started, f, settings.check_interval_min);
+      break; // don't hammer a venue that just failed
     }
   }
-  console.log(JSON.stringify({ job: 'checks', due: due.length, requests }));
+  console.log(JSON.stringify({ job: 'checks', venue: row.id, dates: job.dates.length, requests }));
 }
 
 function toVenue(r: VenueRow): Venue {

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { admin } from './admin/routes';
-import { runChecks } from './checker/run';
+import { checkVenue, planRun, type VenueJob } from './checker/run';
 import { loadDay, pickDate } from './grid/load';
 import { findSlots } from './grid/model';
 import { GridPage, type PageQuery } from './grid/page';
@@ -51,8 +51,17 @@ app.get('/api/day', async (c) => {
 
 export default {
   fetch: app.fetch,
+  // The cron only plans; each due venue becomes one queue message, checked in its own invocation
+  // so no single run has to fit every venue into the Workers Free CPU limit.
   async scheduled(controller, env) {
-    // Bound: Workers' fetch throws "Illegal invocation" when called as a method of another object.
-    await runChecks(env, new Date(controller.scheduledTime), { fetch: fetch.bind(globalThis) });
+    const jobs = await planRun(env, new Date(controller.scheduledTime));
+    if (jobs.length) await env.CHECKS.sendBatch(jobs.map((body) => ({ body })));
   },
-} satisfies ExportedHandler<Env>;
+  async queue(batch, env) {
+    for (const m of batch.messages) {
+      // Bound: Workers' fetch throws "Illegal invocation" when called as a method of another object.
+      await checkVenue(env, new Date(), m.body, { fetch: fetch.bind(globalThis) });
+      m.ack();
+    }
+  },
+} satisfies ExportedHandler<Env, VenueJob>;
