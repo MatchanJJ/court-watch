@@ -1,0 +1,50 @@
+[
+  {
+    "id": "a132b6e3-38d4-43c5-b6b4-c391201069a9",
+    "name": "Court 1",
+    "description": "Green pickleball court",
+    "price_per_hour": 240.0,
+    "status": "available",
+    "created_at": "2026-10-04T20:43:25.767354+00:00"
+  },
+  {
+    "id": "e893ee2d-dd2c-4b79-9143-26b09b3617fb",
+    "name": "Court 2",
+    "description": "Pickleball court",
+    "price_per_hour": 240.0,
+    "status": "available",
+    "created_at": "2026-10-04T20:43:25.767354+00:00"
+  },
+  {
+    "id": "2bd0ab62-1273-44c9-83ab-0fbd84c99eb8",
+    "name": "Court 3",
+    "description": "Pickleball court",
+    "price_per_hour": 240.0,
+    "status": "available",
+    "created_at": "2026-10-04T20:43:25.767354+00:00"
+  },
+  {
+    "id": "9291710c-91e9-4115-9c0f-bcff331ea27d",
+    "name": "Court 4",
+    "description": "Pickleball court",
+    "price_per_hour": 240.0,
+    "status": "available",
+    "created_at": "2026-10-04T20:43:25.767354+00:00"
+  },
+  {
+    "id": "61793fe5-9bc0-4524-ba28-65f2cd1e7741",
+    "name": "Court 5",
+    "description": "Pickleball Court 5",
+    "price_per_hour": 240.0,
+    "status": "available",
+    "created_at": "2026-10-04T20:55:05.130809+00:00"
+  },
+  {
+    "id": "e210c6eb-5de7-45cb-bfaf-137c60c6cbc1",
+    "name": "Court 6",
+    "description": "Pickleball Court 6",
+    "price_per_hour": 240.0,
+    "status": "available",
+    "created_at": "2026-10-04T20:55:05.130809+00:00"
+  }
+]
