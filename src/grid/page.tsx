@@ -21,21 +21,6 @@ const LABEL: Record<Cell['status'], string> = {
 const SYMBOL: Record<Cell['status'], string> = { open: '', booked: '✕', closed: '', unknown: '?' };
 
 /** 19 -> '7 PM', 24 -> '12 AM' */
-/** A short court list: names up to 3, else "18 courts: 7–15, 17–26" (or "A, B and 16 more"). */
-export function courtList(names: string[]): string {
-  if (names.length <= 3) return names.join(', ');
-  const nums = names.map((n) => /^Court (\d+)$/.exec(n)?.[1]).map(Number);
-  if (nums.some((n) => !n)) return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
-  nums.sort((a, b) => a - b);
-  const runs: string[] = [];
-  for (const [i, n] of nums.entries()) {
-    if (i > 0 && n === nums[i - 1]! + 1)
-      runs[runs.length - 1] = `${runs.at(-1)!.split('–')[0]}–${n}`;
-    else runs.push(String(n));
-  }
-  return `${names.length} courts: ${runs.join(', ')}`;
-}
-
 export function hourLabel(h: number): string {
   const x = h % 24;
   return `${x % 12 === 0 ? 12 : x % 12} ${x < 12 ? 'AM' : 'PM'}`;
@@ -228,7 +213,7 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
                       <li>
                         <strong>{m.venueName}</strong>
                         <span>
-                          {courtList(m.courts)}, {hourLabel(m.start)}–{hourLabel(m.start + hours)}
+                          {m.courts.join(', ')}, {hourLabel(m.start)}–{hourLabel(m.start + hours)}
                         </span>
                         <span class="price">{peso(m.priceCentavos)}</span>
                         <a href={href(day.date, { ...q, venue: v.id, slot: undefined })}>
