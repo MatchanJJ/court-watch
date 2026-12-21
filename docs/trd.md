@@ -91,7 +91,6 @@ create table snapshots (                   -- latest successful read per venue a
   play_date text not null,                 -- 'YYYY-MM-DD'
   fetched_at text not null,
   courts_json text not null,               -- CourtDay[]
-  courts_hash text,                        -- SHA-256 of courts_json; an unchanged read only updates fetched_at
   primary key (venue_id, play_date)
 );
 
@@ -121,7 +120,7 @@ create table settings (key text primary key, value text not null);
 
 **Scheduling**
 
-- Cron every 15 minutes. A planner picks the due pairs of venue and date: today and tomorrow every run; days 3 to 7 when the last success is over 60 minutes old; around the clock, closed hours included; never before next\_check\_after. The cron only plans: it sends one queue message per due venue (`court-watch-checks`, batch size 1), and each message is checked in its own invocation, its dates one at a time, stopping at the venue's first failure. The days it read cleanly are saved together in one D1 batch at the end of the job; a day whose courts match the saved courts_hash only gets a new fetched_at. The request budget applies per venue job.
+- Cron every 15 minutes. A planner picks the due pairs of venue and date: today and tomorrow every run; days 3 to 7 when the last success is over 60 minutes old; around the clock, closed hours included; never before next\_check\_after. The cron only plans: it sends one queue message per due venue (`court-watch-checks`, batch size 1), and each message is checked in its own invocation, its dates one at a time, stopping at the venue's first failure. The days it read cleanly are saved together in one D1 batch at the end of the job. The request budget applies per venue job.
 - Backoff after failures: skip 1, 2, 4 then 4 runs (at most one check an hour) until a success resets it.
 - Prune checks older than 14 days and snapshots for past dates once a day.
 
