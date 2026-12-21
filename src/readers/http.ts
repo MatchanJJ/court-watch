@@ -1,4 +1,8 @@
-import type { z } from 'zod';
+import * as z from 'zod/mini';
+import en from 'zod/v4/locales/en.js';
+
+// zod/mini ships without messages; English keeps /admin's "last error" readable.
+z.config(en());
 import { ReaderFailure, type ReaderContext } from './types';
 
 export const USER_AGENT = 'CourtWatch/1.0 (+https://github.com/MatchanJJ/court-watch)';
@@ -35,7 +39,7 @@ export async function getText(
 }
 
 /** Parse with a Zod schema; any mismatch means the site changed its feed. */
-export function parse<T extends z.ZodType>(schema: T, data: unknown, what: string): z.infer<T> {
+export function parse<T extends z.ZodMiniType>(schema: T, data: unknown, what: string): z.infer<T> {
   const r = schema.safeParse(data);
   if (!r.success)
     throw new ReaderFailure(
@@ -45,7 +49,7 @@ export function parse<T extends z.ZodType>(schema: T, data: unknown, what: strin
   return r.data;
 }
 
-export async function getJson<T extends z.ZodType>(
+export async function getJson<T extends z.ZodMiniType>(
   ctx: ReaderContext,
   url: string,
   schema: T,

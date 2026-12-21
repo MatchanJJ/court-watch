@@ -11,7 +11,7 @@ One Worker handles two jobs. On its timer it picks the checks that are due, runs
 | Runtime | Cloudflare Workers with a Cron Trigger and a Queue | Free, no server, same as Rain Alert; the queue splits each run into one invocation per venue so each fits the Workers Free CPU limit (10 ms) |
 | Framework | Hono with TypeScript; pages in Hono JSX, rendered on the server, plus a little client script for filters | One deploy, fast on phones, no front-end build to maintain |
 | Database | Cloudflare D1, raw SQL migrations | Same setup and habits as Rain Alert |
-| Feed checks | Zod schemas for every feed response | A changed feed fails loudly as “site changed” instead of producing wrong slots |
+| Feed checks | Zod schemas for every feed response, written with `zod/mini` | A changed feed fails loudly as “site changed” instead of producing wrong slots; `zod/mini` keeps the Worker small, since each 15-minute check usually starts cold and loading full Zod cost most of its 10 ms CPU |
 | Tests | Vitest with @cloudflare/vitest-plugin, running in workerd with real D1 | The setup Rain Alert already uses |
 | Admin access | Basic Auth on /admin, password in the Worker secret ADMIN\_PASSWORD; posts must be same-origin; 5 wrong passwords from one IP in a 15-minute window lock it out until the window ends (table `login_failures`) | No Zero Trust setup; one long random password only Mark knows |
 | CI and deploy | GitHub Actions: typecheck, lint, test on each PR; deploy and D1 migrations on merge to main | Same pipeline as Rain Alert |

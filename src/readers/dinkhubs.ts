@@ -1,17 +1,17 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { getJson } from './http';
 import { pesosToCentavos } from './time';
 import { ReaderFailure, type CourtDay, type Reader, type SlotStatus } from './types';
 
 // docs/recon.md: Pickle Zone Panabo — dinkhubs
 const Courts = z.array(
-  z.object({ id: z.number(), name: z.string(), pricePerHour: z.number().nullable() }),
+  z.object({ id: z.number(), name: z.string(), pricePerHour: z.nullable(z.number()) }),
 );
 const Availability = z.array(
   z.object({
     courtId: z.number(),
-    startTime: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/),
-    endTime: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/),
+    startTime: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/)),
+    endTime: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/)),
     status: z.enum(['Available', 'Booked', 'Blocked']),
   }),
 );

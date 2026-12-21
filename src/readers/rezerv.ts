@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { getJson } from './http';
 import { localAt, pesosToCentavos } from './time';
 import { ReaderFailure, type Reader, type SlotStatus } from './types';
@@ -6,7 +6,7 @@ import { ReaderFailure, type Reader, type SlotStatus } from './types';
 // docs/recon.md: Dinkside Panabo — rezerv
 const API = 'https://customer-api.rezerv.co/v3/appt-schedule/timeslot_calendar';
 // .NET TimeSpan: 'HH:MM:SS' or 'D.HH:MM:SS' ('1.00:00:00' is midnight at the end of the day).
-const TimeSpan = z.string().regex(/^(\d+\.)?\d{2}:\d{2}:\d{2}$/);
+const TimeSpan = z.string().check(z.regex(/^(\d+\.)?\d{2}:\d{2}:\d{2}$/));
 const Calendar = z.object({
   code: z.literal(0),
   data: z.object({
@@ -19,7 +19,7 @@ const Calendar = z.object({
           z.object({
             startTime: TimeSpan,
             endTime: TimeSpan,
-            price: z.number().nullable(),
+            price: z.nullable(z.number()),
             status: z.enum(['Available', 'Unavailable', 'Closed']),
           }),
         ),

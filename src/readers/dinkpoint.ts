@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { getJson, memo } from './http';
 import { localAt, pesosToCentavos } from './time';
 import type { CourtDay, Reader, SlotStatus } from './types';
@@ -10,14 +10,14 @@ const REST = 'https://mgbqmmldtwugumzygzvp.supabase.co/rest/v1';
 const KEY = 'sb_publishable_tp6P051wkydjd6fe-LlP1g_XILmgCfR';
 const AUTH = { apikey: KEY, authorization: `Bearer ${KEY}` };
 
-const time = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/);
+const time = z.string().check(z.regex(/^\d{2}:\d{2}(:\d{2})?$/));
 const Courts = z.array(z.object({ id: z.string(), name: z.string() }));
 // The page counts pending, confirmed and completed as taken; any other status is new to us.
 const Booked = z.array(
   z.object({
     court_id: z.string(),
     start_time: time,
-    status: z.enum(['pending', 'confirmed', 'completed']).nullable(),
+    status: z.nullable(z.enum(['pending', 'confirmed', 'completed'])),
   }),
 );
 const Overrides = z.object({

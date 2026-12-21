@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { getJson, memo, parse } from './http';
 import { localAt, pesosToCentavos, weekday } from './time';
 import { ReaderFailure, type Reader, type SlotStatus } from './types';
@@ -11,28 +11,28 @@ const HOSTS = ['reserve-supremecourt.com'];
 const SPORT = 'pickleball';
 const FREE = new Set(['CANCELLED', 'CANCELED', 'EXPIRED', 'REJECTED', 'REFUNDED']);
 
-const Hour = z.number().int().min(0).max(48);
+const Hour = z.int().check(z.minimum(0), z.maximum(48));
 const Venue = z.object({
   courts: z.array(
     z.object({
       id: z.string(),
       name: z.string(),
-      sport_slug: z.string().nullable(),
-      sport_slugs: z.array(z.string()).nullable().optional(),
+      sport_slug: z.nullable(z.string()),
+      sport_slugs: z.optional(z.nullable(z.array(z.string()))),
       is_active: z.boolean(),
     }),
   ),
   schedules: z.array(
     z.object({
-      day_of_week: z.number().int().min(0).max(6),
+      day_of_week: z.int().check(z.minimum(0), z.maximum(6)),
       open_hour: Hour,
       close_hour: Hour,
-      off_peak_rate: z.number().nullable(),
-      peak_rate: z.number().nullable(),
-      peak_hours: z.array(Hour).nullable(),
+      off_peak_rate: z.nullable(z.number()),
+      peak_rate: z.nullable(z.number()),
+      peak_hours: z.nullable(z.array(Hour)),
       is_active: z.boolean(),
-      sport_slug: z.string().nullable(),
-      court_id: z.string().nullable(),
+      sport_slug: z.nullable(z.string()),
+      court_id: z.nullable(z.string()),
       closed_gaps: z.unknown(),
     }),
   ),

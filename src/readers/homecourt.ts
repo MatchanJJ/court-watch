@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { getText, memo, parse } from './http';
 import { localAt, pesosToCentavos } from './time';
 import { ReaderFailure, type Reader } from './types';
@@ -6,7 +6,7 @@ import { ReaderFailure, type Reader } from './types';
 // docs/recon.md: HomeCourt PickleHouse — homecourt. No feed: the /booking page embeds every
 // future booking in its Alpine component, so one page load serves all dates in a run.
 const PAGE = 'https://www.homecourtpicklehouse.com/booking';
-const HHMM = z.string().regex(/^\d{2}:\d{2}/);
+const HHMM = z.string().check(z.regex(/^\d{2}:\d{2}/));
 const Courts = z.array(
   z.object({
     id: z.number(),

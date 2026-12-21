@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { getJson, memo } from './http';
 import { localAt, pesosToCentavos, weekday } from './time';
 import { ReaderFailure, type Reader, type SlotStatus } from './types';
@@ -10,26 +10,26 @@ const REST = 'https://piaekpyoekrcvyzhreqk.supabase.co/rest/v1';
 const KEY = 'sb_publishable_Hq6wJ2AGdLjDC-dwKoRKFQ_PIFjp0bN';
 const HEADERS = { apikey: KEY, authorization: `Bearer ${KEY}` };
 
-const Hour = z.number().int().min(0).max(48);
-const Company = z.array(z.object({ id: z.string() })).length(1);
+const Hour = z.int().check(z.minimum(0), z.maximum(48));
+const Company = z.array(z.object({ id: z.string() })).check(z.length(1));
 const Courts = z.array(
   z.object({
     id: z.string(),
     name: z.string(),
-    price_per_hour: z.number().nullable(),
+    price_per_hour: z.nullable(z.number()),
     open_hour: Hour,
     close_hour: Hour,
-    operating_days: z.array(z.number()).nullable(),
-    weekly_schedule: z
-      .record(
+    operating_days: z.nullable(z.array(z.number())),
+    weekly_schedule: z.nullable(
+      z.record(
         z.string(),
         z.object({
           open: Hour,
           close: Hour,
-          shifts: z.array(z.object({ open: Hour, close: Hour, price: z.number() })).optional(),
+          shifts: z.optional(z.array(z.object({ open: Hour, close: Hour, price: z.number() }))),
         }),
-      )
-      .nullable(),
+      ),
+    ),
   }),
 );
 const Bookings = z.array(
@@ -38,20 +38,22 @@ const Bookings = z.array(
 const Holds = z.array(z.object({ court_id: z.string(), hour: Hour }));
 const OpenPlay = z.array(
   z.object({
-    court_id: z.string().nullable(),
-    court_ids: z.array(z.string()).nullable(),
+    court_id: z.nullable(z.string()),
+    court_ids: z.nullable(z.array(z.string())),
     start_hour: Hour,
     end_hour: Hour,
-    is_overnight: z.boolean().nullable(),
+    is_overnight: z.nullable(z.boolean()),
   }),
 );
 const BlockedDays = z.array(z.object({ block_date: z.string() }));
-const CustomHours = z.array(z.unknown()).max(0, 'court_custom_hours is not modelled yet');
+const CustomHours = z
+  .array(z.unknown())
+  .check(z.maxLength(0, 'court_custom_hours is not modelled yet'));
 const Tournaments = z.array(
   z.object({
-    court_ids: z.array(z.string()).nullable(),
-    block_start: Hour.nullable(),
-    block_end: Hour.nullable(),
+    court_ids: z.nullable(z.array(z.string())),
+    block_start: z.nullable(Hour),
+    block_end: z.nullable(Hour),
   }),
 );
 const Settings = z.array(z.object({ key: z.string(), value: z.string() }));
@@ -66,7 +68,7 @@ export const picklebuddy: Reader = {
   configFromUrl: (url) => ({ slug: url.hostname.split('.')[0]! }),
 
   async fetchDay(venue, date, ctx) {
-    const get = <T extends z.ZodType>(path: string, schema: T) =>
+    const get = <T extends z.ZodMiniType>(path: string, schema: T) =>
       getJson(ctx, `${REST}/${path}`, schema, `picklebuddy ${path.split('?')[0]}`, HEADERS);
     const slug = venue.readerConfig.slug!;
     const [company] = await memo(ctx, `picklebuddy:company:${slug}`, () =>
