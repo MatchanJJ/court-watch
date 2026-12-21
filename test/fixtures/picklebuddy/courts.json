@@ -1,0 +1,593 @@
+[
+ {
+  "id": "e5c09b90-79be-493f-8cf7-26871e7aac4e",
+  "name": "COURT 1 | INDOOR",
+  "price_per_hour": 300,
+  "is_active": true,
+  "open_hour": 6,
+  "close_hour": 23,
+  "display_order": 1,
+  "created_at": "2026-11-03T01:06:01.683253+00:00",
+  "updated_at": "2026-11-19T23:18:20.020583+00:00",
+  "company_id": "98805633-336e-4d66-b33c-4dbc9ddbb797",
+  "time_rates": [],
+  "operating_days": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "weekly_schedule": {
+   "0": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "1": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "2": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "3": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "4": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "5": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "6": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   }
+  },
+  "court_type": "covered",
+  "promo": null
+ },
+ {
+  "id": "68bf4f81-fd50-4ba8-9056-6b4d5f737c13",
+  "name": "COURT 2 | INDOOR",
+  "price_per_hour": 300,
+  "is_active": true,
+  "open_hour": 6,
+  "close_hour": 23,
+  "display_order": 2,
+  "created_at": "2026-11-03T01:06:40.632971+00:00",
+  "updated_at": "2026-11-19T23:18:20.013637+00:00",
+  "company_id": "98805633-336e-4d66-b33c-4dbc9ddbb797",
+  "time_rates": [
+   {
+    "label": "",
+    "price": 200,
+    "end_hour": 15,
+    "start_hour": 6
+   },
+   {
+    "label": "",
+    "price": 300,
+    "end_hour": 24,
+    "start_hour": 16
+   }
+  ],
+  "operating_days": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "weekly_schedule": {
+   "0": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "1": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "2": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "3": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "4": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "5": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "6": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   }
+  },
+  "court_type": "covered",
+  "promo": null
+ },
+ {
+  "id": "6fb477c0-0f48-48f1-b444-56602e1e0fe8",
+  "name": "COURT 3 | OUTDOOR",
+  "price_per_hour": 300,
+  "is_active": true,
+  "open_hour": 6,
+  "close_hour": 23,
+  "display_order": 3,
+  "created_at": "2026-11-03T01:08:10.122797+00:00",
+  "updated_at": "2026-11-19T23:18:20.121278+00:00",
+  "company_id": "98805633-336e-4d66-b33c-4dbc9ddbb797",
+  "time_rates": [
+   {
+    "label": "",
+    "price": 200,
+    "end_hour": 15,
+    "start_hour": 6
+   },
+   {
+    "label": "",
+    "price": 300,
+    "end_hour": 24,
+    "start_hour": 16
+   }
+  ],
+  "operating_days": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "weekly_schedule": {
+   "0": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "1": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "2": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "3": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "4": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "5": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "6": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   }
+  },
+  "court_type": "outdoor",
+  "promo": null
+ },
+ {
+  "id": "3685b825-0fcd-4169-8f72-dcdb92ef4d68",
+  "name": "COURT 4 | OUTDOOR",
+  "price_per_hour": 300,
+  "is_active": true,
+  "open_hour": 6,
+  "close_hour": 23,
+  "display_order": 4,
+  "created_at": "2026-11-03T01:08:54.729205+00:00",
+  "updated_at": "2026-11-19T23:18:20.014744+00:00",
+  "company_id": "98805633-336e-4d66-b33c-4dbc9ddbb797",
+  "time_rates": [
+   {
+    "label": "",
+    "price": 200,
+    "end_hour": 15,
+    "start_hour": 6
+   },
+   {
+    "label": "",
+    "price": 300,
+    "end_hour": 24,
+    "start_hour": 16
+   }
+  ],
+  "operating_days": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "weekly_schedule": {
+   "0": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "1": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "2": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "3": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "4": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "5": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   },
+   "6": {
+    "open": 6,
+    "close": 23,
+    "shifts": [
+     {
+      "open": 6,
+      "close": 16,
+      "price": 200
+     },
+     {
+      "open": 16,
+      "close": 24,
+      "price": 300
+     }
+    ]
+   }
+  },
+  "court_type": "outdoor",
+  "promo": null
+ }
+]
