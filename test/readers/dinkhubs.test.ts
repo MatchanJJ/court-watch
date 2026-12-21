@@ -52,6 +52,8 @@ describe('dinkhubs reader', () => {
     const bad = mutate(availability, (d) => ((d as { status: string }[])[0]!.status = 'Reserved'));
     await expect(dinkhubs.fetchDay(v, '2026-12-22', routes(bad))).rejects.toMatchObject({
       kind: 'changed',
+      // A readable reason for /admin (zod/mini has no messages unless English is loaded).
+      message: expect.stringMatching(/Invalid option: expected one of .* at 0\.status/),
     });
   });
 

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { getJson } from './http';
 import { localAt, pesosToCentavos } from './time';
 import { ReaderFailure, type CourtDay, type Reader, type SlotStatus } from './types';
@@ -10,21 +10,21 @@ const KEY = 'sb_publishable_V_2aspFkcSK-f63Y1g4OAA_bPGy1Lgx';
 
 const Availability = z.object({
   configured: z.boolean(),
-  courts: z
-    .array(
+  courts: z.nullish(
+    z.array(
       z.object({
         court_id: z.string(),
         court_name: z.string(),
         slots: z.array(
           z.object({
-            time: z.string().regex(/^\d{2}:\d{2}$/),
+            time: z.string().check(z.regex(/^\d{2}:\d{2}$/)),
             status: z.enum(['available', 'booked', 'held', 'past']),
             price_php: z.number(),
           }),
         ),
       }),
-    )
-    .nullish(),
+    ),
+  ),
 });
 // 'held' is someone mid-booking; 'past' is an hour already gone today.
 const STATUS: Record<'available' | 'booked' | 'held' | 'past', SlotStatus> = {

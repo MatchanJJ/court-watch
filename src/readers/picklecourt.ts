@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { getJson, memo } from './http';
 import { localAt, pesosToCentavos } from './time';
 import { ReaderFailure, type CourtDay, type Reader, type SlotStatus } from './types';
@@ -20,9 +20,9 @@ const Availability = z.object({
         court_name: z.string(),
         slots: z.array(
           z.object({
-            time: z.string().regex(/^\d{2}:\d{2}$/),
+            time: z.string().check(z.regex(/^\d{2}:\d{2}$/)),
             status: z.enum(STATUSES),
-            price: z.number().nullable(),
+            price: z.nullable(z.number()),
           }),
         ),
       }),
