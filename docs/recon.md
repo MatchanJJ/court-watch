@@ -12,6 +12,8 @@ Phase 0, 2026-12-21, signed out. Each site was loaded in a real Chromium browser
 | ATP Arena | PickleBuddy (Supabase) → `picklebuddy` | **Readable, derived** | 8 small queries | No |
 | Supreme Court | **DulaCo** → `dulaco` | **Readable, derived** | 3 | No |
 | Paddle Top (added 2026-12-22) | Custom (React + Supabase) → `paddletop` | **Readable** | 1 | No |
+| Pick-A-Ball Zone (added 2026-12-22) | **PickleCourt** → `picklecourt` | **Readable** | 2 (venue lookup once per job + availability) | No |
+| Dink Point (added 2026-12-22) | Custom (Next.js + Supabase) → `dinkpoint` | **Readable, derived** | 3 per date (+ courts once per job) | No |
 
 No venue needs a browser reader. No robots.txt or terms forbids automated reading. All feeds answered a plain `fetch` with the `CourtWatch/1.0` User-Agent from a home connection. Requests from Cloudflare Worker addresses are untested until the first deploy, which matters most for Supreme Court (see below).
 
@@ -99,6 +101,39 @@ Added 2026-12-22 at Mark's request.
 - **Booking link:** the home page; there's no dated link.
 - **Terms:** none found. robots.txt isn't a real file: the app returns its own page for it, so there's no restriction.
 - **Fixture:** `paddletop/availability.json`.
+
+## Pick-A-Ball Zone — `picklecourt`
+
+Added 2026-12-22 at Mark's request.
+
+- **Public slots:** yes, https://pick-a-ballzone.picklecourt.ph/book, no login. 2 courts.
+- **Platform:** PickleCourt, a multi-venue booking app; every venue is `<name>.picklecourt.ph` (some use their own domain) on one API, `https://api.picklecourt.ph/api`.
+- **Feed:**
+  - `GET /businesses` with `Origin: https://<venue site>` lists only that venue, with its `facilities[].id` (27 here). Without the Origin it lists all 68 venues on the platform.
+  - `GET /availability?facility_id=27&date=YYYY-MM-DD` → `{data: {rate_periods, courts: [{court_id, court_name, status, slots: [{time: "HH:MM", status, price}]}]}}`.
+  - Slot statuses in the site's CourtGrid code: `available`, `booked`, `blocked`, `open_play`, `unavailable`. `blocked` carries `block_reason` (it held a booker's name) and `block_category` (`private_event`). The reader drops those fields and the fixture has the name redacted.
+  - `/disabled-dates?facility_id=` lists the blocks too; not needed, since availability already applies them.
+- **Hours:** vary by weekday (Sun–Thu 08:00–24:00, Fri 08:00–17:00, Sat 18:00–24:00); the feed returns only real slots. Prices ₱200, ₱250 from 17:00.
+- **Booking link:** `/book`; there's no dated link.
+- **Terms:** robots.txt allows everything but `/admin`, `/club`, `/account`, `/my-bookings` and checkout pages. We only call the API.
+- **Fixtures:** `picklecourt/businesses.json` (trimmed), `picklecourt/availability.json` (2026-12-22, booker names redacted).
+
+## Dink Point — `dinkpoint`
+
+Added 2026-12-22 at Mark's request.
+
+- **Public slots:** yes, https://dinkpointpanabo.com/book, no login. 6 courts.
+- **Feed:** there's no open/booked list, so the reader derives each slot the way the `/book` page does.
+  - Courts: Supabase `GET /rest/v1/courts?select=id,name&status=eq.available&order=name.asc` with the site's public publishable key.
+  - Bookings: Supabase RPC `get_booked_slots_with_status?p_booking_date=` (answers GET, so it's read-only) → `[{court_id, start_time, status}]`. The page counts `pending`, `confirmed`, `completed` as taken. Any other status fails as `changed` until we see it.
+  - Overrides: `GET /api/court-availability?date=` → `{overrides: [{court_id, booking_date, start_time, status}]}`. `open_play`/`booked` mean booked, `unavailable` means closed, and `available` doesn't hide a real booking.
+  - Hours: `GET /api/operating-hours?date=` → `{operatingHours: {open_time, close_time, is_open}}`.
+  - No personal data in any of these.
+- **Rows:** the page's fixed hours 06:00 to 01:00, limited to that day's opening hours. 00:00 and 01:00 belong to the night of the booking date.
+- **Prices:** hard-coded in the page, not the courts table (which says ₱240): ₱260 from 15:00 to 01:00, else ₱210. The reader copies that. If the page changes it, our prices are wrong until recon catches it.
+- **Booking link:** `/book`; there's no dated link.
+- **Terms:** none found. robots.txt is 404.
+- **Fixtures:** `dinkpoint/courts.json`, `booked-slots.json`, `overrides.json`, `operating-hours.json` (2026-12-23).
 
 ## What this changes in the design (needs Mark's call)
 
