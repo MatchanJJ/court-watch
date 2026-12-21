@@ -2,11 +2,14 @@
 
 Players open one link and land on today’s grid; everything else is a filter, a tap on an open slot, or the Book button.
 
-## 1. The grid (home)
+## 1. The dashboard and a venue's grid (home)
 
-1. Open the link; today’s grid shows, scrolled to the current hour.
-2. Swipe the date chips to pick another day, up to 6 days ahead.
-3. Scroll sideways through the hours; venue and court names stay pinned on the left.
+Changed 2026-12-22 at Mark's request: the home page is a dashboard of venue cards, not one grid.
+
+1. Open the link; today's dashboard shows one card per venue: name, how fresh its data is, how many slots are open, the next open hour, the lowest price. Venues with the most open slots come first; a stale venue says "Can't tell".
+2. Pick another day from the calendar (Day field), up to 6 days ahead.
+3. Tap a card to see that venue's timeslots: its own grid of courts by hour, from its first to its last hour, scrolled to the current hour, with its Book link. "← All venues" goes back.
+4. Scroll sideways through the hours; court names stay pinned on the left. The grid below is that venue view.
 
 ```text
 Court Watch              Today  Tue  Wed  Thu ›

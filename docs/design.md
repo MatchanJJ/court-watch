@@ -10,7 +10,7 @@ Finding a free court in Panabo means opening five booking sites one by one, each
 
 **Goals**
 
-- One grid for a chosen date (today to 6 days ahead): every court at every venue, hour by hour, marked open, booked, closed or can’t tell.
+- For a chosen date (today to 6 days ahead): a dashboard card per venue with its open slots at a glance, and per venue a grid of every court, hour by hour, marked open, booked, closed or can’t tell.
 - Each venue shows when it was last checked.
 - A Book button opens the venue’s own booking page, on the chosen date where the site allows it.
 - A venue on a platform Court Watch already reads is added by pasting its link, with no code.
