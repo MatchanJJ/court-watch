@@ -13,7 +13,7 @@ One Worker handles two jobs. On its timer it picks the checks that are due, runs
 | Database | Cloudflare D1, raw SQL migrations | Same setup and habits as Rain Alert |
 | Feed checks | Zod schemas for every feed response | A changed feed fails loudly as “site changed” instead of producing wrong slots |
 | Tests | Vitest with @cloudflare/vitest-plugin, running in workerd with real D1 | The setup Rain Alert already uses |
-| Admin access | Basic Auth on /admin, password in the Worker secret ADMIN\_PASSWORD; posts must be same-origin | No Zero Trust setup; one long random password only Mark knows |
+| Admin access | Basic Auth on /admin, password in the Worker secret ADMIN\_PASSWORD; posts must be same-origin; 5 wrong passwords from one IP in a 15-minute window lock it out until the window ends (table `login_failures`) | No Zero Trust setup; one long random password only Mark knows |
 | CI and deploy | GitHub Actions: typecheck, lint, test on each PR; deploy and D1 migrations on merge to main | Same pipeline as Rain Alert |
 
 Watch the Workers free plan’s per-run limits on CPU time and outgoing requests. If a run gets close, each run takes only the most overdue checks and leaves the rest for the next one.
