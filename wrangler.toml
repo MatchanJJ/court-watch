@@ -3,7 +3,6 @@ main = "src/index.tsx"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
-# database_id is a placeholder until Mark creates the D1 database (owner gate).
 [[d1_databases]]
 binding = "DB"
 database_name = "court-watch"
@@ -13,6 +12,16 @@ migrations_dir = "migrations"
 # Every 15 minutes; the planner decides which venue and date pairs are due (TRD: Scheduling).
 [triggers]
 crons = ["*/15 * * * *"]
+
+# One message per due venue: each venue is checked in its own invocation with its own CPU limit.
+[[queues.producers]]
+binding = "CHECKS"
+queue = "court-watch-checks"
+
+[[queues.consumers]]
+queue = "court-watch-checks"
+max_batch_size = 1
+max_retries = 1
 
 [observability]
 enabled = true

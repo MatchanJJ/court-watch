@@ -2,7 +2,8 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import availability from './fixtures/dinkhubs/availability.json?raw';
 import courts from './fixtures/dinkhubs/courts.json?raw';
-import { runChecks } from '../src/checker/run';
+import { planRun, runChecks, type VenueJob } from '../src/checker/run';
+import worker from '../src/index';
 
 // 2026-12-22 19:00 Manila. Pickle Zone opens 05:00-24:00, so it is inside its window.
 const at = (local: string) => new Date(`${local}:00+08:00`);
@@ -201,5 +202,39 @@ describe('runChecks', () => {
     expect(
       (await env.DB.prepare('select count(*) n from snapshots').first<{ n: number }>())!.n,
     ).toBe(0);
+  });
+});
+
+describe('queued checks', () => {
+  it('plans one job per due venue, with its dates in the planner order', async () => {
+    const a = await addVenue();
+    const b = await addVenue({ booking_url: 'https://other.dinkhubs.com' });
+    const jobs = await planRun(env, NOW);
+    expect(jobs.map((j) => j.venueId)).toEqual([a, b]);
+    expect(jobs[0]!.dates).toEqual([
+      '2026-12-22',
+      '2026-12-23',
+      '2026-12-24',
+      '2026-12-25',
+      '2026-12-26',
+      '2026-12-27',
+      '2026-12-28',
+    ]);
+    expect(requests).toHaveLength(0); // planning never calls a venue
+  });
+
+  it('the cron sends those jobs to the queue instead of checking itself', async () => {
+    await addVenue();
+    const sent: VenueJob[] = [];
+    const CHECKS = {
+      sendBatch: async (msgs: { body: VenueJob }[]) => void sent.push(...msgs.map((m) => m.body)),
+    };
+    await worker.scheduled!({ scheduledTime: NOW.getTime(), cron: '*/15 * * * *', noRetry() {} }, {
+      ...env,
+      CHECKS,
+    } as unknown as Env);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.dates).toHaveLength(7);
+    expect(await env.DB.prepare('select count(*) n from checks').first('n')).toBe(0);
   });
 });
