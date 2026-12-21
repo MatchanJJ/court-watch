@@ -107,7 +107,9 @@ describe('GET /', () => {
   it('hides venues on request and offers to show them again', async () => {
     const { body } = await get(`/?date=${tomorrow()}&hide=2`);
     expect(body).not.toContain('aria-label="Supreme Court, Court 1');
-    expect(body).toContain('Show Supreme Court');
+    // Collapsed in place: its header and Book link stay where they were.
+    expect(body).toMatch(/id="v2".*aria-expanded="false"[^>]*>Show Supreme Court</s);
+    expect(body).toContain('Book on Supreme Court');
   });
 
   it('falls back to today for a date outside the 7 shown', async () => {
