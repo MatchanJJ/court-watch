@@ -70,6 +70,8 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
         <meta name="color-scheme" content="light dark" />
         <title>{venue ? `${venue.name} · Court Watch` : 'Court Watch'}</title>
         <style>{raw(CSS)}</style>
+        {/* Runs before paint so a saved theme never flashes the other one. */}
+        <script>{raw(THEME_HEAD)}</script>
       </head>
       <body>
         {venue && (
@@ -84,11 +86,17 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
           </nav>
         )}
         <header>
-          <h1>
-            <a class="home" href={href(day.date, { ...q, venue: undefined, slot: undefined })}>
-              Court Watch
-            </a>
-          </h1>
+          <div class="brand">
+            <h1>
+              <a class="home" href={href(day.date, { ...q, venue: undefined, slot: undefined })}>
+                Court Watch
+              </a>
+            </h1>
+            {/* Shown by the script; without JavaScript the page just follows the device setting. */}
+            <button type="button" class="theme" id="theme" hidden>
+              Dark mode
+            </button>
+          </div>
           <p class="sub">Open pickleball courts in Panabo. Book on each venue's own site.</p>
           <form method="get" action="/" class="filters">
             <label>
@@ -409,7 +417,20 @@ function findSheet(day: Day, slot: string) {
 }
 
 // Scroll each venue's pane to the current hour on load; instant, so reduced motion needs nothing extra.
+const THEME_HEAD = `try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}`;
+
 const SCRIPT = `(() => {
+  const b = document.getElementById('theme');
+  const root = document.documentElement;
+  const dark = () => (root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+  const label = () => { b.textContent = dark() ? 'Light mode' : 'Dark mode'; };
+  b.hidden = false;
+  label();
+  b.addEventListener('click', () => {
+    root.dataset.theme = dark() ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+    label();
+  });
   for (const g of document.querySelectorAll('.scroller')) {
     const n = g.querySelector('thead .now');
     if (n) g.scrollLeft = Math.max(0, n.offsetLeft - g.querySelector('.pin').offsetWidth - 8);
@@ -421,9 +442,13 @@ const CSS = `
 --booked:#d6d6d6;--unknown:#5c5c5c;--pin:#fff;--open:#fafafa;
 --cover-open:#111;--cover-none:#e6e6e6;--cover-unknown:#e6e6e6;--cover-ink:#fff;
 font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-variant-numeric:tabular-nums;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#0e0e0e;--fg:#f0f0f0;--muted:#a6a6a6;--line:#2c2c2c;--card:#181818;
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0e0e;--fg:#f0f0f0;--muted:#a6a6a6;--line:#2c2c2c;--card:#181818;
 --accent:#f0f0f0;--on-accent:#0e0e0e;--booked:#3a3a3a;--unknown:#a6a6a6;--pin:#181818;--open:#202020;
 --cover-open:#f0f0f0;--cover-none:#242424;--cover-unknown:#242424;--cover-ink:#0e0e0e}}
+:root[data-theme=dark]{--bg:#0e0e0e;--fg:#f0f0f0;--muted:#a6a6a6;--line:#2c2c2c;--card:#181818;
+--accent:#f0f0f0;--on-accent:#0e0e0e;--booked:#3a3a3a;--unknown:#a6a6a6;--pin:#181818;--open:#202020;
+--cover-open:#f0f0f0;--cover-none:#242424;--cover-unknown:#242424;--cover-ink:#0e0e0e;color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-size:15px;line-height:1.4}
 header,main{padding:12px 16px;max-width:1200px;margin:0 auto}h1{margin:0;font-size:22px}
 .sub{margin:2px 0 10px;color:var(--muted)}
@@ -484,6 +509,10 @@ border-bottom:1px solid var(--line)}
 .back{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600;text-decoration:none}
 .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home{color:inherit;text-decoration:none}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.theme{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);
+font:inherit;font-size:14px;cursor:pointer}
+.theme:hover{border-color:var(--fg)}
 .pad{padding:0 12px 12px}
 .court{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:6px;

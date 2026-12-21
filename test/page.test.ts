@@ -104,6 +104,13 @@ describe('GET /', () => {
     expect(body).toContain("That venue isn't on Court Watch.");
   });
 
+  it('offers a light/dark toggle that applies a saved choice before paint', async () => {
+    const { body } = await get(`/?date=${tomorrow()}`);
+    expect(body).toMatch(/<button type="button" class="theme" id="theme" hidden="">/);
+    expect(body).toMatch(/localStorage\.getItem\('theme'\).*<\/head>/s);
+    expect(body).toContain(':root[data-theme=dark]{');
+  });
+
   it('answers "from 7 PM, 2 hours" from saved data only', async () => {
     const { body } = await get(`/?date=${tomorrow()}&from=19&hours=2`);
     expect(body).toMatch(/2 hours free from 7 PM/);

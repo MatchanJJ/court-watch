@@ -3,6 +3,8 @@ import type { Child } from 'hono/jsx';
 import { readerFor } from '../readers';
 import { politeFetch } from '../readers/http';
 import { ReaderFailure, type CourtDay, type Reader } from '../readers/types';
+import { inCheckWindow } from '../checker/planner';
+import { loadSettings } from '../settings';
 import { manila } from '../time';
 import { requirePassword } from './auth';
 
@@ -85,7 +87,19 @@ admin.get('/', async (c) => {
     `select v.*, h.last_success_at, h.failures_in_row, h.last_error
      from venues v left join venue_health h on h.venue_id = v.id order by v.is_active desc, v.name`,
   ).all<VenueRow>();
-  const failing = results.filter((v) => v.is_active && (v.failures_in_row ?? 0) >= NEEDS_ATTENTION);
+  const { stale_after_min: staleMin } = await loadSettings(c.env.DB);
+  const now = new Date();
+  const ago = new Date(now.getTime() - staleMin * 60_000);
+  // A job Cloudflare cuts off (CPU limit) writes nothing, so it never counts as a failure:
+  // catch it as a venue that has been in its check window long enough but has no fresh read.
+  const silent = (v: VenueRow) =>
+    !!v.is_active &&
+    !!v.last_success_at &&
+    inCheckWindow(manila(now).minutes, v.opens_at, v.closes_at) &&
+    inCheckWindow(manila(ago).minutes, v.opens_at, v.closes_at) &&
+    Date.parse(v.last_success_at) < ago.getTime();
+  const attention = (v: VenueRow) => (v.failures_in_row ?? 0) >= NEEDS_ATTENTION || silent(v);
+  const failing = results.filter((v) => v.is_active && attention(v));
   return c.html(
     <Layout title="Venues">
       {failing.length > 0 ? (
@@ -121,6 +135,12 @@ admin.get('/', async (c) => {
                 {v.last_success_at
                   ? `Last success ${v.last_success_at.slice(0, 16).replace('T', ' ')} UTC`
                   : 'Never read'}
+                {silent(v) && (
+                  <div class="bad">
+                    <strong>Needs attention. </strong>No fresh read in {staleMin} minutes; the check
+                    may be getting cut off.
+                  </div>
+                )}
                 {(v.failures_in_row ?? 0) > 0 && (
                   <div class="bad">
                     {(v.failures_in_row ?? 0) >= NEEDS_ATTENTION && (

@@ -42,7 +42,10 @@ beforeEach(async () => {
     return realFetch(input);
   });
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 describe('admin access', () => {
   it('refuses everyone while no password is set', async () => {
@@ -89,6 +92,7 @@ describe('admin venues', () => {
     await env.DB.prepare(
       "insert into venue_health (venue_id, last_success_at, failures_in_row, last_error) values (1, '2026-12-22T10:00:00.000Z', 2, 'timeout: slow')",
     ).run();
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T10:10:00Z') });
     const r = await req('/admin');
     expect(r.body).toContain('timeout: slow');
     expect(r.body).toMatch(/2 failures in a row/);
@@ -102,6 +106,19 @@ describe('admin venues', () => {
     const r = await req('/admin');
     expect(r.body).toMatch(/Needs attention: [^<]*\./);
     expect(r.body).toContain('changed: new status');
+  });
+
+  it('flags a venue with no fresh read during its hours, as a cut-off job writes no failure', async () => {
+    await env.DB.prepare(
+      "insert into venue_health (venue_id, last_success_at, failures_in_row) values (1, '2026-12-22T10:00:00.000Z', 0)",
+    ).run();
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T11:00:00Z') }); // 7 PM Manila, open
+    let r = await req('/admin');
+    expect(r.body).toMatch(/Needs attention: Pickle Zone Panabo/);
+    expect(r.body).toMatch(/No fresh read in \d+ minutes/);
+    vi.setSystemTime(new Date('2026-12-22T17:00:00Z')); // 1 AM Manila, closed: no checks expected
+    r = await req('/admin');
+    expect(r.body).toContain('All active venues are reading fine.');
   });
 
   it('names a link no reader knows', async () => {
