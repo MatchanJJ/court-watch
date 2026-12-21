@@ -8,6 +8,7 @@ describe('reader registry', () => {
     ['https://picklezonepanabo.dinkhubs.com', 'dinkhubs'],
     ['https://atparena.playpicklebuddy.com', 'picklebuddy'],
     ['https://reserve-supremecourt.com', 'dulaco'],
+    ['https://paddle-top-website.pages.dev/', 'paddletop'],
   ])('picks the reader for %s', (link, id) => {
     expect(readerFor(new URL(link))?.id).toBe(id);
   });

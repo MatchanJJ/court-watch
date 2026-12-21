@@ -13,15 +13,16 @@ export function politeFetch(base: typeof fetch = fetch): typeof fetch {
   };
 }
 
-/** GET a URL and return its body, mapping transport problems to ReaderFailure kinds. */
+/** GET a URL (POST when a body is given) and return its body, mapping transport problems to ReaderFailure kinds. */
 export async function getText(
   ctx: ReaderContext,
   url: string,
   headers: Record<string, string> = {},
+  body?: string,
 ): Promise<string> {
   let res: Response;
   try {
-    res = await ctx.fetch(url, { headers });
+    res = await ctx.fetch(url, body == null ? { headers } : { method: 'POST', headers, body });
   } catch (e) {
     const name = (e as Error)?.name;
     if (name === 'TimeoutError' || name === 'AbortError') throw new ReaderFailure('timeout', url);
@@ -50,8 +51,9 @@ export async function getJson<T extends z.ZodType>(
   schema: T,
   what: string,
   headers: Record<string, string> = {},
+  body?: string,
 ): Promise<z.infer<T>> {
-  const text = await getText(ctx, url, headers);
+  const text = await getText(ctx, url, headers, body);
   let data: unknown;
   try {
     data = JSON.parse(text);
