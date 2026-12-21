@@ -139,6 +139,22 @@ describe('runChecks', () => {
     expect(outcomes.results).toEqual([{ outcome: 'changed' }]);
   });
 
+  it('saves the good days read before a failure, then counts the failure', async () => {
+    const id = await addVenue();
+    replies = (url) =>
+      url.includes('availability?date=2026-12-23')
+        ? { status: 200, body: '{"new":"shape"}' }
+        : okReplies(url);
+    await runChecks(env, NOW, deps());
+    const snaps = await env.DB.prepare('select play_date from snapshots where venue_id = ?')
+      .bind(id)
+      .all();
+    expect(snaps.results).toEqual([{ play_date: '2026-12-22' }]);
+    const outcomes = await env.DB.prepare('select outcome from checks order by id').all();
+    expect(outcomes.results).toEqual([{ outcome: 'ok' }, { outcome: 'changed' }]);
+    expect((await health(id))!.failures_in_row).toBe(1);
+  });
+
   it('records timeouts and blocks with their own outcome', async () => {
     await addVenue();
     replies = () => 'timeout';
