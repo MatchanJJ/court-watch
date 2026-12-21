@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { courtList } from '../src/grid/page';
 import { app } from '../src/index';
 import { addDays } from '../src/readers/time';
 import { manila } from '../src/time';
@@ -185,5 +186,15 @@ describe('GET /api/day', () => {
       'Supreme Court': 'stale',
       'Never Read': 'never',
     });
+  });
+});
+
+describe('courtList', () => {
+  it('keeps up to 3 names and shortens longer lists', () => {
+    expect(courtList(['Court 1', 'Court 3'])).toBe('Court 1, Court 3');
+    const sc = [7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26];
+    expect(courtList(sc.reverse().map((n) => `Court ${n}`))).toBe('19 courts: 7–15, 17–26');
+    expect(courtList(['Court 2', 'Court 4', 'Court 5', 'Court 9'])).toBe('4 courts: 2, 4–5, 9');
+    expect(courtList(['Main', 'Side', 'Court 3', 'Court 4'])).toBe('Main, Side and 2 more');
   });
 });
