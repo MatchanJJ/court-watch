@@ -93,8 +93,48 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
               </a>
             </h1>
             {/* Shown by the script; without JavaScript the page just follows the device setting. */}
-            <button type="button" class="theme" id="theme" hidden>
-              Dark mode
+            <button
+              type="button"
+              class="theme"
+              id="theme"
+              data-state="light"
+              aria-label="Switch to dark mode"
+              hidden
+            >
+              <span class="tsky tnight" aria-hidden="true">
+                {STARS.map(([x, y, r, ms], i) => (
+                  <span
+                    class="tstar"
+                    style={`left:${x}%;top:${y}%;width:${r * 2}px;height:${r * 2}px;animation-duration:${ms}ms;animation-delay:${-i * 530}ms`}
+                  />
+                ))}
+              </span>
+              <span class="tsky tday" aria-hidden="true" />
+              <span class="tbody tmoon" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              </span>
+              <span class="tbody tsun" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              </span>
             </button>
           </div>
           <p class="sub">Open pickleball courts in Panabo. Book on each venue's own site.</p>
@@ -419,17 +459,70 @@ function findSheet(day: Day, slot: string) {
 // Scroll each venue's pane to the current hour on load; instant, so reduced motion needs nothing extra.
 const THEME_HEAD = `try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}`;
 
+// x%, y%, radius px, twinkle ms
+const STARS: [number, number, number, number][] = [
+  [24, 22, 1.6, 2100],
+  [66, 16, 1.2, 2600],
+  [80, 42, 1.8, 1900],
+  [38, 58, 1.1, 2900],
+  [58, 74, 1.4, 2300],
+  [14, 72, 1.2, 2500],
+];
+
 const SCRIPT = `(() => {
   const b = document.getElementById('theme');
   const root = document.documentElement;
-  const dark = () => (root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
-  const label = () => { b.textContent = dark() ? 'Light mode' : 'Dark mode'; };
+  const current = () => root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sync = () => {
+    const t = current();
+    b.dataset.state = t;
+    b.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  };
+  // Sun and moon ride one arc centred below the button: one sets, the other rises.
+  const D = 1740, R = 115, N = 30;
+  const frames = (side, spin, rising) => Array.from({ length: N + 1 }, (_, i) => {
+    const t = i / N;
+    const k = rising ? -(2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2) : t * t * t;
+    const a = k * Math.PI / 2;
+    return {
+      offset: t,
+      transform: 'translate(' + side * R * Math.sin(a) + '%,' + R * (1 - Math.cos(a)) + '%) rotate(' + side * spin * k + 'deg)' + (rising ? ' scale(' + (1 - 0.28 * k) + ')' : ''),
+      opacity: rising ? Math.min(1, t / 0.3) : t < 0.55 ? 1 : (1 - t) / 0.45,
+    };
+  });
+  const moon = b.querySelector('.tmoon'), sun = b.querySelector('.tsun');
+  const night = b.querySelector('.tnight'), day = b.querySelector('.tday');
+  let flight = [];
   b.hidden = false;
-  label();
+  sync();
   b.addEventListener('click', () => {
-    root.dataset.theme = dark() ? 'light' : 'dark';
-    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
-    label();
+    const next = current() === 'dark' ? 'light' : 'dark';
+    const apply = () => {
+      root.dataset.theme = next;
+      sync();
+    };
+    // One cross-fade of the whole page; fading each element's colour lags nested text.
+    if (still() || !document.startViewTransition) apply();
+    else document.startViewTransition(apply);
+    try { localStorage.setItem('theme', next); } catch {}
+    // Pressed again mid-swap: play the running swap backwards from where it is.
+    if (flight.length) { for (const a of flight) a.reverse(); return; }
+    if (still() || !b.animate) return;
+    const light = next === 'light';
+    const sky = { duration: D, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' };
+    const pair = [
+      (light ? moon : sun).animate(light ? frames(-1, 25, false) : frames(1, 120, false), { duration: D * 0.65, fill: 'both' }),
+      (light ? sun : moon).animate(light ? frames(1, 120, true) : frames(-1, 25, true), { duration: D * 0.64, delay: D * 0.36, fill: 'both' }),
+      night.animate([{ opacity: light ? 1 : 0 }, { opacity: light ? 0 : 1 }], sky),
+      day.animate([{ opacity: light ? 0 : 1 }, { opacity: light ? 1 : 0 }], sky),
+    ];
+    flight = pair;
+    Promise.all(pair.map((a) => a.finished)).then(() => {
+      if (flight !== pair) return;
+      flight = [];
+      for (const a of pair) a.cancel();
+    }, () => {});
   });
   for (const g of document.querySelectorAll('.scroller')) {
     const n = g.querySelector('thead .now');
@@ -510,9 +603,25 @@ border-bottom:1px solid var(--line)}
 .crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home{color:inherit;text-decoration:none}
 .brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.theme{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);
-font:inherit;font-size:14px;cursor:pointer}
-.theme:hover{border-color:var(--fg)}
+.theme{position:relative;isolation:isolate;display:inline-flex;flex-shrink:0;width:44px;height:44px;padding:0;
+border:1px solid var(--line);border-radius:50%;overflow:hidden;background:var(--bg);cursor:pointer;transition:filter .2s}
+.theme[hidden]{display:none}.theme:hover{filter:brightness(1.1)}
+.theme:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.tsky{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.tnight{background:linear-gradient(180deg,#090f2a 0%,#16204b 60%,#2a2f66 100%);opacity:0}
+.tday{background:linear-gradient(180deg,#4ea8ff 0%,#9fd3ff 60%,#e3f3ff 100%)}
+.tstar{position:absolute;border-radius:50%;background:#fff;opacity:.6;animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.35}50%{opacity:1}}
+.tbody{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.tbody svg{width:50%;height:50%}
+.tmoon{color:#fde68a;filter:drop-shadow(0 0 8px rgba(252,211,77,.6));opacity:0;transform:translate(-115%,115%)}
+.tsun{color:#fb923c;filter:drop-shadow(0 0 10px rgba(251,146,60,.7))}
+.theme[data-state=dark] .tnight,.theme[data-state=dark] .tmoon{opacity:1;transform:none}
+.theme[data-state=dark] .tday{opacity:0}
+.theme[data-state=dark] .tsun{opacity:0;transform:translate(115%,115%)}
+@media (prefers-reduced-motion:reduce){.tstar{animation:none}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:1.74s;animation-timing-function:cubic-bezier(.65,0,.35,1)}
+.theme{view-transition-name:theme}::view-transition-old(theme){display:none}::view-transition-new(theme){animation:none}
 .pad{padding:0 12px 12px}
 .court{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:6px;

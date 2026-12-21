@@ -106,7 +106,10 @@ describe('GET /', () => {
 
   it('offers a light/dark toggle that applies a saved choice before paint', async () => {
     const { body } = await get(`/?date=${tomorrow()}`);
-    expect(body).toMatch(/<button type="button" class="theme" id="theme" hidden="">/);
+    expect(body).toMatch(
+      /<button type="button" class="theme" id="theme" data-state="light" aria-label="Switch to dark mode" hidden="">/,
+    );
+    expect(body).toMatch(/class="tbody tmoon".*class="tbody tsun"/s);
     expect(body).toMatch(/localStorage\.getItem\('theme'\).*<\/head>/s);
     expect(body).toContain(':root[data-theme=dark]{');
   });
