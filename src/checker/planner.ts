@@ -1,4 +1,4 @@
-import { hhmm, manila, playDates } from '../time';
+import { playDates } from '../time';
 
 export type PlannerSettings = {
   check_interval_min: number;
@@ -10,7 +10,7 @@ export type PlannerSettings = {
 export type PlanInput = {
   now: Date;
   settings: PlannerSettings;
-  venues: { id: number; opensAt: string; closesAt: string }[];
+  venues: { id: number }[];
   health: Map<number, { nextCheckAfter: Date | null }>;
   /** Last successful read per `${venueId}|${date}`. */
   lastSuccess: Map<string, Date>;
@@ -18,24 +18,13 @@ export type PlanInput = {
 
 export type DueCheck = { venueId: number; date: string };
 
-const PRE_OPEN_MIN = 30;
-
-/** Inside opening hours or the 30 minutes before; closesAt earlier than opensAt runs past midnight. */
-export function inCheckWindow(minutes: number, opensAt: string, closesAt: string): boolean {
-  const open = hhmm(opensAt) - PRE_OPEN_MIN;
-  let close = hhmm(closesAt);
-  if (close <= hhmm(opensAt)) close += 1440;
-  // Try today's window and the tail of yesterday's (for venues open past midnight).
-  return [minutes, minutes + 1440].some((m) => m >= open && m < close);
-}
-
 /** Which venue and date pairs are due this run, most overdue first (TRD: Scheduling). */
 export function planChecks({ now, settings, venues, health, lastSuccess }: PlanInput): DueCheck[] {
-  const { minutes } = manila(now);
+  // Around the clock, closed hours included: people book online at night, and the page must not
+  // fall back to "can't tell" every evening.
   const dates = playDates(now, settings.days_ahead);
   const due: (DueCheck & { age: number })[] = [];
   for (const v of venues) {
-    if (!inCheckWindow(minutes, v.opensAt, v.closesAt)) continue;
     const next = health.get(v.id)?.nextCheckAfter;
     if (next && now < next) continue;
     dates.forEach((date, i) => {

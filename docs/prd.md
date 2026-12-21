@@ -32,7 +32,7 @@ Five Panabo venues take bookings on five different sites, so finding an open cou
 
 **Checking**
 
-- FR-8 A timer runs every 15 minutes. Today and tomorrow are checked every run, days 3 to 7 once an hour, and only during a venue’s opening hours plus 30 minutes before.
+- FR-8 A timer runs every 15 minutes. Today and tomorrow are checked every run, days 3 to 7 once an hour, around the clock (closed hours included).
 - FR-9 A venue gets at most one request at a time, with a 10-second timeout; after failures, checks back off to at most one an hour.
 - FR-10 A check replaces the saved slots only when the response parses cleanly. Anything else keeps the old slots and records the failure.
 - FR-11 Each check records its outcome: ok, network error, blocked, site changed, or timeout.
@@ -42,7 +42,7 @@ Five Panabo venues take bookings on five different sites, so finding an open cou
 - FR-12 Paste a booking link; the app picks the reader from the web address, runs a test check, shows the parsed courts and slots, and saves the venue.
 - FR-13 Edit a venue’s name, hours, price and link, or switch it off.
 - FR-14 A health list shows each venue’s last success, failures in a row and last error.
-- FR-15 `/admin` marks a venue “needs attention” after 3 failures in a row, or when it has had no fresh read for 45 minutes inside its check window (a job cut off by the CPU limit writes no failure), and clears it when the venue recovers. No push alerts.
+- FR-15 `/admin` marks a venue “needs attention” after 3 failures in a row, or when it has had no fresh read for 45 minutes (a job cut off by the CPU limit writes no failure), and clears it when the venue recovers. No push alerts.
 
 **Adding platforms**
 

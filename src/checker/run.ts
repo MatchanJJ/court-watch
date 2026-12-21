@@ -63,7 +63,7 @@ export async function planRun(env: Env, now: Date): Promise<VenueJob[]> {
   const due = planChecks({
     now,
     settings,
-    venues: venues.map((v) => ({ id: v.id, opensAt: v.opens_at, closesAt: v.closes_at })),
+    venues,
     health: new Map(
       health.map((h) => [
         h.venue_id,

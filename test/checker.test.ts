@@ -164,11 +164,9 @@ describe('runChecks', () => {
     expect(h.next_check_after).toBeNull();
   });
 
-  it('skips inactive venues and venues outside their hours', async () => {
+  it('skips inactive venues', async () => {
     await addVenue({ is_active: 0 });
     await runChecks(env, NOW, deps());
-    await addVenue({ booking_url: 'https://other.dinkhubs.com' });
-    await runChecks(env, at('2026-12-22T04:00'), deps());
     expect(requests).toHaveLength(0);
   });
 
@@ -195,13 +193,10 @@ describe('runChecks', () => {
         "insert into snapshots (venue_id, play_date, fetched_at, courts_json) values (?, '2026-12-21', '2026-12-21T00:00:00.000Z', '[]')",
       ).bind(id),
     ]);
-    await runChecks(env, at('2026-12-22T03:00'), deps()); // 03:00 is the daily prune; venue is closed
-    expect((await env.DB.prepare('select count(*) n from checks').first<{ n: number }>())!.n).toBe(
-      0,
-    );
-    expect(
-      (await env.DB.prepare('select count(*) n from snapshots').first<{ n: number }>())!.n,
-    ).toBe(0);
+    await runChecks(env, at('2026-12-22T03:00'), deps()); // 03:00 is the daily prune
+    const n = async (sql: string) => (await env.DB.prepare(sql).first<{ n: number }>())!.n;
+    expect(await n("select count(*) n from checks where play_date = '2026-12-01'")).toBe(0);
+    expect(await n("select count(*) n from snapshots where play_date = '2026-12-21'")).toBe(0);
   });
 });
 

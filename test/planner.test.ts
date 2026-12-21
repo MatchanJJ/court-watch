@@ -10,7 +10,7 @@ function input(over: Partial<PlanInput> = {}): PlanInput {
   return {
     now: at('2026-12-22T19:00'),
     settings: S,
-    venues: [{ id: 1, opensAt: '06:00', closesAt: '23:00' }],
+    venues: [{ id: 1 }],
     health: new Map(),
     lastSuccess: new Map(),
     ...over,
@@ -56,21 +56,9 @@ describe('planChecks', () => {
     ]);
   });
 
-  it('checks only inside opening hours or the 30 minutes before', () => {
-    const v = [{ id: 1, opensAt: '06:00', closesAt: '23:00' }];
-    expect(planChecks(input({ venues: v, now: at('2026-12-22T05:29') }))).toHaveLength(0);
-    expect(planChecks(input({ venues: v, now: at('2026-12-22T05:30') }))).toHaveLength(7);
-    expect(planChecks(input({ venues: v, now: at('2026-12-22T22:59') }))).toHaveLength(7);
-    expect(planChecks(input({ venues: v, now: at('2026-12-22T23:00') }))).toHaveLength(0);
-  });
-
-  it('handles venues open past midnight and all day', () => {
-    const late = [{ id: 1, opensAt: '04:00', closesAt: '02:00' }];
-    expect(planChecks(input({ venues: late, now: at('2026-12-22T01:30') }))).toHaveLength(7);
-    expect(planChecks(input({ venues: late, now: at('2026-12-22T02:30') }))).toHaveLength(0);
-    expect(planChecks(input({ venues: late, now: at('2026-12-22T03:30') }))).toHaveLength(7);
-    const allDay = [{ id: 1, opensAt: '00:00', closesAt: '24:00' }];
-    expect(planChecks(input({ venues: allDay, now: at('2026-12-22T03:00') }))).toHaveLength(7);
+  it('checks around the clock, closed hours included', () => {
+    for (const t of ['2026-12-22T03:00', '2026-12-22T23:30', '2026-12-22T05:29'])
+      expect(planChecks(input({ now: at(t) }))).toHaveLength(7);
   });
 
   it('waits out a venue backoff', () => {

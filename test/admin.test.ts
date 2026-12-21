@@ -108,15 +108,15 @@ describe('admin venues', () => {
     expect(r.body).toContain('changed: new status');
   });
 
-  it('flags a venue with no fresh read during its hours, as a cut-off job writes no failure', async () => {
+  it('flags a venue with no fresh read, as a cut-off job writes no failure', async () => {
     await env.DB.prepare(
       "insert into venue_health (venue_id, last_success_at, failures_in_row) values (1, '2026-12-22T10:00:00.000Z', 0)",
     ).run();
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T11:00:00Z') }); // 7 PM Manila, open
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T11:00:00Z') });
     let r = await req('/admin');
     expect(r.body).toMatch(/Needs attention: Pickle Zone Panabo/);
     expect(r.body).toMatch(/No fresh read in \d+ minutes/);
-    vi.setSystemTime(new Date('2026-12-22T17:00:00Z')); // 1 AM Manila, closed: no checks expected
+    vi.setSystemTime(new Date('2026-12-22T10:30:00Z')); // 30 min old: still fresh
     r = await req('/admin');
     expect(r.body).toContain('All active venues are reading fine.');
   });
