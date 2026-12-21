@@ -65,22 +65,43 @@ const get = async (path: string) => {
 beforeEach(() => seed(6, 50));
 
 describe('GET /', () => {
-  it('renders the grid with freshness per venue and accessible cells', async () => {
+  it('shows a card per venue, with open slots only from fresh data', async () => {
     const { status, body } = await get(`/?date=${tomorrow()}`);
     expect(status).toBe(200);
+    expect(body).toMatch(
+      /class="card" href="\/\?date=[\d-]+&amp;venue=1">.*HomeCourt.*Checked 6 min ago.*4 open slots.*2 courts · next open 7 PM · from ₱300\/hr/s,
+    );
+    expect(body).toMatch(/venue=2">.*Supreme Court.*Can't check right now.*Can't tell/s);
+    expect(body).toMatch(/venue=3">.*Never Read.*Can't tell/s);
+    // Timeslots stay off the dashboard until a card is opened.
+    expect(body).not.toContain('aria-label="HomeCourt, Court 1');
+  });
+
+  it("opens one venue's timeslots from its card", async () => {
+    const { body } = await get(`/?date=${tomorrow()}&venue=1`);
+    expect(body).toContain('← All venues');
     expect(body).toContain('Checked 6 min ago');
     expect(body).toContain('aria-label="HomeCourt, Court 1, 7 PM, open"');
     expect(body).toContain('aria-label="HomeCourt, Court 1, 9 PM, booked"');
     expect(body).toContain('Book on HomeCourt');
+    expect(body).not.toContain('Supreme Court');
+    // Tapping a slot keeps the venue open behind the sheet.
+    expect(body).toMatch(/href="\/\?date=[\d-]+&amp;venue=1&amp;slot=1%7C1%7C19"/);
   });
 
   it("shows a stale venue as can't tell, never open, but keeps its Book link", async () => {
-    const { body } = await get(`/?date=${tomorrow()}`);
-    expect(body).toContain("Can't check right now");
-    expect(body).toContain(`aria-label="Supreme Court, Court 1, 7 PM, can't tell"`);
-    expect(body).not.toMatch(/aria-label="Supreme Court, [^"]*, open"/);
-    expect(body).toContain('Book on Supreme Court');
-    expect(body).toContain(`aria-label="Never Read, 7 PM, can't tell"`);
+    const stale = (await get(`/?date=${tomorrow()}&venue=2`)).body;
+    expect(stale).toContain("Can't check right now");
+    expect(stale).toContain(`aria-label="Supreme Court, Court 1, 7 PM, can't tell"`);
+    expect(stale).not.toMatch(/aria-label="Supreme Court, [^"]*, open"/);
+    expect(stale).toContain('Book on Supreme Court');
+    const never = (await get(`/?date=${tomorrow()}&venue=3`)).body;
+    expect(never).toContain(`aria-label="Never Read, 7 PM, can't tell"`);
+  });
+
+  it('says so for a venue that is not saved', async () => {
+    const { body } = await get(`/?date=${tomorrow()}&venue=99`);
+    expect(body).toContain("That venue isn't on Court Watch.");
   });
 
   it('answers "from 7 PM, 2 hours" from saved data only', async () => {
@@ -102,14 +123,6 @@ describe('GET /', () => {
     );
     const stale = await get(`/?date=${tomorrow()}&slot=${encodeURIComponent('2|1|19')}`);
     expect(stale.body).not.toContain('<dialog');
-  });
-
-  it('hides venues on request and offers to show them again', async () => {
-    const { body } = await get(`/?date=${tomorrow()}&hide=2`);
-    expect(body).not.toContain('aria-label="Supreme Court, Court 1');
-    // Collapsed in place: its header and Book link stay where they were.
-    expect(body).toMatch(/id="v2".*aria-expanded="false"[^>]*>Show Supreme Court</s);
-    expect(body).toContain('Book on Supreme Court');
   });
 
   it('falls back to today for a date outside the 7 shown', async () => {

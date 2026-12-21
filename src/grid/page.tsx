@@ -7,7 +7,8 @@ export type PageQuery = {
   from?: number;
   to?: number;
   hours?: number;
-  hide: number[];
+  /** The venue whose timeslots are open; none means the dashboard of venue cards. */
+  venue?: number;
   slot?: string;
 };
 
@@ -48,7 +49,7 @@ function href(date: string, q: PageQuery, over: Partial<PageQuery> = {}): string
   if (m.from != null) p.set('from', String(m.from));
   if (m.to != null) p.set('to', String(m.to));
   if (m.hours != null) p.set('hours', String(m.hours));
-  if (m.hide.length) p.set('hide', m.hide.join(','));
+  if (m.venue != null) p.set('venue', String(m.venue));
   if (m.slot) p.set('slot', m.slot);
   return `/?${p}`;
 }
@@ -58,6 +59,7 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
   const today = manila(now).date;
   const nowHour = day.date === today ? Math.floor(manila(now).minutes / 60) : null;
   const sheet = q.slot ? findSheet(day, q.slot) : null;
+  const venue = q.venue != null ? day.venues.find((v) => v.id === q.venue) : undefined;
   const options = Array.from({ length: 24 }, (_, i) => i + 4); // 4 AM to 3 AM next day
 
   return (
@@ -87,7 +89,7 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
                 onchange="this.form.requestSubmit()"
               />
             </label>
-            {q.hide.length > 0 && <input type="hidden" name="hide" value={q.hide.join(',')} />}
+            {venue && <input type="hidden" name="venue" value={venue.id} />}
             <label>
               From
               <select name="from">
@@ -111,8 +113,8 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
               </select>
             </label>
             <button type="submit">Find a slot</button>
-            {(q.from != null || q.hours != null || q.hide.length > 0) && (
-              <a href={href(day.date, { hide: [] })}>Clear</a>
+            {(q.from != null || q.hours != null) && (
+              <a href={href(day.date, { venue: q.venue })}>Clear</a>
             )}
           </form>
         </header>
@@ -141,6 +143,9 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
                           {hourLabel(m.start + (q.hours ?? 1))}
                         </span>
                         <span class="price">{peso(m.priceCentavos)}</span>
+                        <a href={href(day.date, { ...q, venue: v.id, slot: undefined })}>
+                          See times
+                        </a>
                         <a class="book" href={v.bookingUrl} target="_blank" rel="noopener">
                           Book on {v.name}
                         </a>
@@ -152,113 +157,36 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
             </section>
           )}
 
-          {day.hours.length === 0 ? (
-            <p class="empty">No court times saved for this day yet.</p>
+          {q.venue != null && !venue ? (
+            <p class="empty">
+              That venue isn't on Court Watch.{' '}
+              <a href={href(day.date, { ...q, venue: undefined, slot: undefined })}>
+                See all venues
+              </a>
+            </p>
+          ) : venue ? (
+            <VenueView v={venue} day={day} q={q} nowHour={nowHour} />
           ) : (
-            day.venues.map((v) => {
-              const collapsed = q.hide.includes(v.id);
-              const toggle = href(
-                day.date,
-                { ...q, slot: undefined },
-                { hide: collapsed ? q.hide.filter((id) => id !== v.id) : [...q.hide, v.id] },
-              );
-              return (
-                <section class="venue" id={`v${v.id}`} aria-labelledby={`vn${v.id}`}>
-                  <div class="vhead">
-                    <h2 class="vname" id={`vn${v.id}`}>
-                      {v.name}
-                    </h2>
-                    <span class={v.state.kind === 'fresh' ? 'fresh' : 'stale'}>{checked(v)}</span>
-                    <span class="links">
-                      <a class="book" href={v.bookingUrl} target="_blank" rel="noopener">
-                        Book on {v.name}
-                      </a>
-                      {/* The fragment keeps the page at this venue after the reload. */}
-                      <a class="hide" href={`${toggle}#v${v.id}`} aria-expanded={!collapsed}>
-                        {collapsed ? `Show ${v.name}` : 'Hide courts'}
-                      </a>
-                    </span>
-                  </div>
-                  {!collapsed && (
-                    <div class="scroller">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th class="pin" scope="col">
-                              <span class="sr">Court</span>
-                            </th>
-                            {day.hours.map((h) => (
-                              <th scope="col" class={h === nowHour ? 'now' : undefined}>
-                                {shortHour(h)}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {v.courts.length === 0 ? (
-                            <tr>
-                              <th class="pin court" scope="row">
-                                Courts
-                              </th>
-                              {day.hours.map((h) => (
-                                <td class={h === nowHour ? 'now' : undefined}>
-                                  <span
-                                    class="c unknown"
-                                    role="img"
-                                    aria-label={`${v.name}, ${hourLabel(h)}, can't tell`}
-                                  >
-                                    ?
-                                  </span>
-                                </td>
-                              ))}
-                            </tr>
-                          ) : (
-                            v.courts.map((c) => (
-                              <tr>
-                                <th class="pin court" scope="row">
-                                  {c.name}
-                                </th>
-                                {c.cells.map((cell) => {
-                                  const label = `${v.name}, ${c.name}, ${hourLabel(cell.hour)}, ${LABEL[cell.status]}`;
-                                  return (
-                                    <td class={cell.hour === nowHour ? 'now' : undefined}>
-                                      {cell.status === 'open' ? (
-                                        <a
-                                          class="c open"
-                                          aria-label={label}
-                                          href={href(day.date, {
-                                            ...q,
-                                            slot: `${v.id}|${c.key}|${cell.hour}`,
-                                          })}
-                                        />
-                                      ) : (
-                                        <span
-                                          class={`c ${cell.status}`}
-                                          role="img"
-                                          aria-label={label}
-                                        >
-                                          {SYMBOL[cell.status]}
-                                        </span>
-                                      )}
-                                    </td>
-                                  );
-                                })}
-                              </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </section>
-              );
-            })
+            <section aria-labelledby="venues-title">
+              <h2 id="venues-title" class="sr">
+                Venues
+              </h2>
+              <ul class="cards">
+                {day.venues.map((v) => (
+                  <li>
+                    <VenueCard v={v} day={day} q={q} nowHour={nowHour} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
-          <p class="legend" aria-hidden="true">
-            <span class="c open"></span> Open <span class="c booked">✕</span> Booked{' '}
-            <span class="c unknown">?</span> Can't tell <span class="c closed"></span> Closed
-          </p>
+          {venue && (
+            <p class="legend" aria-hidden="true">
+              <span class="c open"></span> Open <span class="c booked">✕</span> Booked{' '}
+              <span class="c unknown">?</span> Can't tell <span class="c closed"></span> Closed
+            </p>
+          )}
           <p class="note">
             Court Watch only reads each venue's public booking page and never books for you. Open
             means open at the last check; always confirm on the venue's site.
@@ -286,6 +214,143 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
         <script>{raw(SCRIPT)}</script>
       </body>
     </html>
+  );
+}
+
+/** A dashboard card: one venue's day at a glance; the whole card opens its timeslots. */
+function VenueCard(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number | null }) {
+  const { v, day, q, nowHour } = props;
+  const open = v.courts.flatMap((c) => c.cells).filter((c) => c.status === 'open');
+  const next = day.hours.find(
+    (h) =>
+      (nowHour == null || h >= nowHour) &&
+      v.courts.some((c) => c.cells.some((x) => x.hour === h && x.status === 'open')),
+  );
+  const prices = open.map((c) => c.priceCentavos).filter((p): p is number => p != null);
+  const fresh = v.state.kind === 'fresh';
+  return (
+    <a class="card" href={href(day.date, { ...q, venue: v.id, slot: undefined })}>
+      <span class="cname">{v.name}</span>
+      <span class={fresh ? 'fresh' : 'stale'}>{checked(v)}</span>
+      {!fresh ? (
+        <span class="cbig unknown-text">Can't tell</span>
+      ) : open.length === 0 ? (
+        <span class="cbig none">No open slots</span>
+      ) : (
+        <span class="cbig">
+          {open.length} open {open.length === 1 ? 'slot' : 'slots'}
+        </span>
+      )}
+      <span class="cmeta">
+        {v.courts.length > 0 && `${v.courts.length} ${v.courts.length === 1 ? 'court' : 'courts'}`}
+        {fresh && next != null && ` · next open ${hourLabel(next)}`}
+        {fresh && prices.length > 0 && ` · from ${peso(Math.min(...prices))}`}
+      </span>
+      <span class="cgo" aria-hidden="true">
+        See times →
+      </span>
+    </a>
+  );
+}
+
+/** One venue's timeslots: its own header and scroll pane. */
+function VenueView(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number | null }) {
+  const { v: all, day: allDay, q, nowHour } = props;
+  // Only this venue's own hours: from its first to its last hour that isn't closed.
+  const used = allDay.hours.flatMap((_, i) =>
+    all.courts.some((c) => c.cells[i]!.status !== 'closed') ? [i] : [],
+  );
+  const [lo, hi] = used.length ? [used[0]!, used.at(-1)! + 1] : [0, allDay.hours.length];
+  const day = { ...allDay, hours: allDay.hours.slice(lo, hi) };
+  const v = { ...all, courts: all.courts.map((c) => ({ ...c, cells: c.cells.slice(lo, hi) })) };
+  return (
+    <>
+      <a class="back" href={href(day.date, { ...q, venue: undefined, slot: undefined })}>
+        ← All venues
+      </a>
+      <section class="venue" aria-labelledby="vname">
+        <div class="vhead">
+          <h2 class="vname" id="vname">
+            {v.name}
+          </h2>
+          <span class={v.state.kind === 'fresh' ? 'fresh' : 'stale'}>{checked(v)}</span>
+          <span class="links">
+            <a class="book" href={v.bookingUrl} target="_blank" rel="noopener">
+              Book on {v.name}
+            </a>
+          </span>
+        </div>
+        {day.hours.length === 0 ? (
+          <p class="empty pad">No court times saved for this day yet.</p>
+        ) : (
+          <div class="scroller">
+            <table>
+              <thead>
+                <tr>
+                  <th class="pin" scope="col">
+                    <span class="sr">Court</span>
+                  </th>
+                  {day.hours.map((h) => (
+                    <th scope="col" class={h === nowHour ? 'now' : undefined}>
+                      {shortHour(h)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {v.courts.length === 0 ? (
+                  <tr>
+                    <th class="pin court" scope="row">
+                      Courts
+                    </th>
+                    {day.hours.map((h) => (
+                      <td class={h === nowHour ? 'now' : undefined}>
+                        <span
+                          class="c unknown"
+                          role="img"
+                          aria-label={`${v.name}, ${hourLabel(h)}, can't tell`}
+                        >
+                          ?
+                        </span>
+                      </td>
+                    ))}
+                  </tr>
+                ) : (
+                  v.courts.map((c) => (
+                    <tr>
+                      <th class="pin court" scope="row">
+                        {c.name}
+                      </th>
+                      {c.cells.map((cell) => {
+                        const label = `${v.name}, ${c.name}, ${hourLabel(cell.hour)}, ${LABEL[cell.status]}`;
+                        return (
+                          <td class={cell.hour === nowHour ? 'now' : undefined}>
+                            {cell.status === 'open' ? (
+                              <a
+                                class="c open"
+                                aria-label={label}
+                                href={href(day.date, {
+                                  ...q,
+                                  slot: `${v.id}|${c.key}|${cell.hour}`,
+                                })}
+                              />
+                            ) : (
+                              <span class={`c ${cell.status}`} role="img" aria-label={label}>
+                                {SYMBOL[cell.status]}
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
   );
 }
 
@@ -338,7 +403,17 @@ thead .pin{z-index:3}
 .stale{color:var(--unknown);font-weight:600}
 .links{display:flex;gap:12px;flex-wrap:wrap;width:100%}
 .book{display:inline-flex;align-items:center;min-height:32px;color:var(--accent);font-weight:600;text-decoration:none}
-.hide{font-size:12px;color:var(--muted);display:inline-flex;align-items:center}
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.card{display:flex;flex-direction:column;gap:4px;height:100%;padding:14px;background:var(--card);border:1px solid var(--line);
+border-radius:12px;color:var(--fg);text-decoration:none}
+.card:hover{border-color:var(--muted)}
+.cname{font-weight:700;font-size:16px}
+.cbig{font-size:20px;font-weight:700;margin-top:6px;color:var(--accent)}
+.cbig.none{color:var(--muted)}.unknown-text{color:var(--unknown)}
+.cmeta{font-size:13px;color:var(--muted)}
+.cgo{margin-top:auto;padding-top:8px;font-size:13px;font-weight:600;color:var(--accent)}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600;text-decoration:none}
+.pad{padding:0 12px 12px}
 .court{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:6px;
 font-weight:700;text-decoration:none}

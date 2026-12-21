@@ -22,20 +22,13 @@ app.get('/', async (c) => {
     from: int(c.req.query('from'), 0, 30),
     to: int(c.req.query('to'), 1, 31),
     hours: int(c.req.query('hours'), 1, 8),
-    hide: (c.req.query('hide') ?? '')
-      .split(',')
-      .map(Number)
-      .filter(Number.isInteger)
-      .filter((n) => n > 0),
+    venue: int(c.req.query('venue'), 1, 1_000_000),
     slot: c.req.query('slot'),
   };
   const day = await loadDay(c.env.DB, date, now, { from: q.from, to: q.to });
   const matches =
     q.from != null || q.hours != null
-      ? findSlots(
-          { ...day, venues: day.venues.filter((v) => !q.hide.includes(v.id)) },
-          { from: q.from ?? 0, hours: q.hours ?? 1 },
-        )
+      ? findSlots(day, { from: q.from ?? 0, hours: q.hours ?? 1 })
       : null;
   c.header('cache-control', 'public, max-age=60');
   return c.html(<GridPage day={day} now={now} q={q} matches={matches} />);
