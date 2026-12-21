@@ -13,7 +13,7 @@ One Worker handles two jobs. On its timer it picks the checks that are due, runs
 | Database | Cloudflare D1, raw SQL migrations | Same setup and habits as Rain Alert |
 | Feed checks | Zod schemas for every feed response | A changed feed fails loudly as “site changed” instead of producing wrong slots |
 | Tests | Vitest with @cloudflare/vitest-plugin, running in workerd with real D1 | The setup Rain Alert already uses |
-| Admin access | Cloudflare Access in front of /admin | Only Mark gets in, with no login code to write |
+| Admin access | Basic Auth on /admin, password in the Worker secret ADMIN\_PASSWORD; posts must be same-origin | No Zero Trust setup; one long random password only Mark knows |
 | CI and deploy | GitHub Actions: typecheck, lint, test on each PR; deploy and D1 migrations on merge to main | Same pipeline as Rain Alert |
 
 Watch the Workers free plan’s per-run limits on CPU time and outgoing requests. If a run gets close, each run takes only the most overdue checks and leaves the rest for the next one.
@@ -138,7 +138,7 @@ create table settings (key text primary key, value text not null);
 
 - GET / with ?date, ?from, ?to and ?hours renders the grid.
 - GET /api/day?date returns the day as JSON, for Court Split later.
-- /admin (Cloudflare Access): venues, add by link with a test check, and health.
+- /admin (password): venues, add by link with a test check, and health.
 
 **Testing**
 
@@ -151,5 +151,5 @@ create table settings (key text primary key, value text not null);
 
 - GitHub Actions on every PR: typecheck, lint, test.
 - On merge to main: wrangler deploy and D1 migrations.
-- Secrets set by you: CLOUDFLARE\_API\_TOKEN in GitHub; ACCESS\_TEAM\_DOMAIN and ACCESS\_AUD as Worker variables.
+- Secrets set by you: CLOUDFLARE\_API\_TOKEN in GitHub; ADMIN\_PASSWORD as a Worker secret.
 - Repo MatchanJJ/court-watch, branches per conventionalbranch.org, one PR per phase.

@@ -40,7 +40,7 @@ Pickle Zone Panabo      Court 2, 7-9 PM   ₱250/hr  [Book]
 2. A bottom sheet shows venue, court, time, price per hour and when it was checked, with Book.
 3. Book opens the venue’s own site in a new tab, on that date when its reader supports a direct link.
 
-## 4. Admin (Mark only, behind Cloudflare Access)
+## 4. Admin (Mark only, behind a password)
 
 1. Venues: list with status, last success and failures in a row; edit or switch off.
 2. Add venue: paste a booking link. The app names the reader it matched (or “no reader for this site yet”), runs a test check and shows the courts and slots it found. Fill in hours and price, then Save.
