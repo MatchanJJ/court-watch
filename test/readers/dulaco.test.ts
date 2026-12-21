@@ -68,6 +68,23 @@ describe('dulaco reader', () => {
     expect(slotAt(days, 'Court 9', '2026-12-22T21:00')?.status).toBe('open');
   });
 
+  it('checks the shape of maintenance blocks on the date read, and ignores other dates', async () => {
+    const block = (date: string) =>
+      mutate(venueJson, (d) => {
+        (d as { maintenanceBlocks: unknown[] }).maintenanceBlocks.push({
+          court_id: 'x',
+          block_date: date,
+          start_hour: 'ten',
+        });
+      });
+    await expect(
+      dulaco.fetchDay(v, '2026-12-22', ctx({ venue: block('2026-12-22') })),
+    ).rejects.toMatchObject({ kind: 'changed' });
+    await expect(
+      dulaco.fetchDay(v, '2026-12-22', ctx({ venue: block('2026-11-01') })),
+    ).resolves.toHaveLength(28);
+  });
+
   it('fails as changed on holiday overrides, closed gaps or tournament blocks it does not model', async () => {
     const holiday = mutate(venueJson, (d) => {
       (d as { holidayOverrides: unknown[] }).holidayOverrides.push({
