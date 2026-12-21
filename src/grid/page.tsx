@@ -68,12 +68,27 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery; matches: Ma
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
-        <title>Court Watch</title>
+        <title>{venue ? `${venue.name} · Court Watch` : 'Court Watch'}</title>
         <style>{raw(CSS)}</style>
       </head>
       <body>
+        {venue && (
+          // Stays on screen while scrolling a long venue grid, so the way back is always one tap.
+          <nav class="topbar" aria-label="Breadcrumb">
+            <a class="back" href={href(day.date, { ...q, venue: undefined, slot: undefined })}>
+              ← All venues
+            </a>
+            <span class="crumb" aria-current="page">
+              {venue.name}
+            </span>
+          </nav>
+        )}
         <header>
-          <h1>Court Watch</h1>
+          <h1>
+            <a class="home" href={href(day.date, { ...q, venue: undefined, slot: undefined })}>
+              Court Watch
+            </a>
+          </h1>
           <p class="sub">Open pickleball courts in Panabo. Book on each venue's own site.</p>
           <form method="get" action="/" class="filters">
             <label>
@@ -265,9 +280,6 @@ function VenueView(props: { v: VenueDay; day: Day; q: PageQuery; nowHour: number
   const v = { ...all, courts: all.courts.map((c) => ({ ...c, cells: c.cells.slice(lo, hi) })) };
   return (
     <>
-      <a class="back" href={href(day.date, { ...q, venue: undefined, slot: undefined })}>
-        ← All venues
-      </a>
       <section class="venue" aria-labelledby="vname">
         <div class="vhead">
           <h2 class="vname" id="vname">
@@ -373,11 +385,11 @@ const SCRIPT = `(() => {
 })();`;
 
 const CSS = `
-:root{--bg:#f6f7f5;--fg:#16201a;--muted:#5b665f;--line:#dde2dd;--card:#fff;--accent:#14804a;--on-accent:#fff;
---booked:#c3c9c4;--unknown:#8a6d00;--pin:#f6f7f5;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+:root{--bg:#f4f1ea;--fg:#23271f;--muted:#666a5f;--line:#dfdace;--card:#fbf9f4;--accent:#3e6b4f;--on-accent:#fbf9f4;
+--booked:#d6d1c4;--unknown:#8a6a1f;--pin:#fbf9f4;--open:#eef1e8;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
 font-variant-numeric:tabular-nums;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1411;--fg:#e8ede9;--muted:#9aa69e;--line:#26302a;--card:#161d19;
---accent:#3fcf7f;--on-accent:#06210f;--booked:#3a443e;--unknown:#e7c14a;--pin:#0f1411}}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1c18;--fg:#e4e1d8;--muted:#a2a397;--line:#33362f;--card:#222520;
+--accent:#93b49a;--on-accent:#1a1c18;--booked:#3b3e37;--unknown:#cfae64;--pin:#222520;--open:#2a2e27}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-size:15px;line-height:1.4}
 header,main{padding:12px 16px;max-width:1200px;margin:0 auto}h1{margin:0;font-size:22px}
 .sub{margin:2px 0 10px;color:var(--muted)}
@@ -412,13 +424,17 @@ border-radius:12px;color:var(--fg);text-decoration:none}
 .cbig.none{color:var(--muted)}.unknown-text{color:var(--unknown)}
 .cmeta{font-size:13px;color:var(--muted)}
 .cgo{margin-top:auto;padding-top:8px;font-size:13px;font-weight:600;color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--card);
+border-bottom:1px solid var(--line)}
 .back{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600;text-decoration:none}
+.crumb{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home{color:inherit;text-decoration:none}
 .pad{padding:0 12px 12px}
 .court{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:6px;
 font-weight:700;text-decoration:none}
 a.c{width:44px;height:44px}
-.c.open{background:var(--bg);border:1px solid var(--line)}
+.c.open{background:var(--open);border:1px solid var(--line)}
 a.c.open:hover{border-color:var(--muted)}
 .c.booked{background:var(--booked);color:var(--muted);font-weight:400}
 .c.closed{background:transparent}
