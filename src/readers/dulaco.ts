@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getJson, memo } from './http';
+import { getJson, memo, parse } from './http';
 import { localAt, pesosToCentavos, weekday } from './time';
 import { ReaderFailure, type Reader, type SlotStatus } from './types';
 
@@ -37,10 +37,12 @@ const Venue = z.object({
     }),
   ),
   holidayOverrides: z.array(z.unknown()),
-  maintenanceBlocks: z.array(
-    z.object({ court_id: z.string(), block_date: z.string(), start_hour: Hour, end_hour: Hour }),
-  ),
+  // ~700 blocks across all dates: only their date is checked here; fetchDay checks the date's own.
+  maintenanceBlocks: z.array(z.looseObject({ block_date: z.string() })),
 });
+const Blocks = z.array(
+  z.object({ court_id: z.string(), block_date: z.string(), start_hour: Hour, end_hour: Hour }),
+);
 const Bookings = z.object({
   bookings: z.array(
     z.object({
@@ -97,10 +99,21 @@ export const dulaco: Reader = {
     const courts = venue.courts.filter(
       (c) => c.is_active && (c.sport_slug === SPORT || c.sport_slugs?.includes(SPORT)),
     );
+    const rows = venue.schedules.filter(
+      (s) => s.is_active && s.sport_slug === SPORT && s.day_of_week === dow,
+    );
+    // Narrow to this date once: the venue feed holds ~700 maintenance blocks across all dates, and
+    // scanning them per court and hour was most of this reader's CPU time (Workers Free: 10 ms).
+    const blocks = parse(
+      Blocks,
+      venue.maintenanceBlocks.filter((m) => m.block_date === date),
+      'dulaco maintenance blocks',
+    );
+    const taken = bookings.filter(
+      (b) => b.bookingDate === date && !FREE.has(b.status.toUpperCase()),
+    );
+    const plays = openPlays.filter((p) => p.date === date);
     return courts.map((c) => {
-      const rows = venue.schedules.filter(
-        (s) => s.is_active && s.sport_slug === SPORT && s.day_of_week === dow,
-      );
       const sched = rows.find((s) => s.court_id === c.id) ?? rows.find((s) => s.court_id === null);
       const slots = [];
       if (sched) {
@@ -113,22 +126,12 @@ export const dulaco: Reader = {
         const close =
           sched.close_hour <= sched.open_hour ? sched.close_hour + 24 : sched.close_hour;
         for (let h = sched.open_hour; h < close; h++) {
-          const closed = venue.maintenanceBlocks.some(
-            (m) =>
-              m.court_id === c.id && m.block_date === date && covers(h, m.start_hour, m.end_hour),
+          const closed = blocks.some(
+            (m) => m.court_id === c.id && covers(h, m.start_hour, m.end_hour),
           );
           const booked =
-            bookings.some(
-              (b) =>
-                b.courtId === c.id &&
-                b.bookingDate === date &&
-                !FREE.has(b.status.toUpperCase()) &&
-                covers(h, b.startTime, b.endTime),
-            ) ||
-            openPlays.some(
-              (p) =>
-                p.date === date && p.courtIds.includes(c.id) && covers(h, p.startHour, p.endHour),
-            );
+            taken.some((b) => b.courtId === c.id && covers(h, b.startTime, b.endTime)) ||
+            plays.some((p) => p.courtIds.includes(c.id) && covers(h, p.startHour, p.endHour));
           const status: SlotStatus = closed ? 'closed' : booked ? 'booked' : 'open';
           const rate = sched.peak_hours?.includes(h % 24) ? sched.peak_rate : sched.off_peak_rate;
           slots.push({
