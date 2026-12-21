@@ -4,7 +4,7 @@ import { readerFor } from '../readers';
 import { politeFetch } from '../readers/http';
 import { ReaderFailure, type CourtDay, type Reader } from '../readers/types';
 import { manila } from '../time';
-import { requireAccess } from './auth';
+import { requirePassword } from './auth';
 
 type VenueRow = {
   id: number;
@@ -21,7 +21,7 @@ type VenueRow = {
 };
 
 export const admin = new Hono<{ Bindings: Env }>();
-admin.use('*', requireAccess);
+admin.use('*', requirePassword);
 
 /** Reader and config come from the link, on the server; never from the form. */
 function derive(

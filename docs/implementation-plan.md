@@ -73,7 +73,7 @@ Done when:
 
 Branch feature/admin.
 
-- Cloudflare Access on /admin; venues list and edit; add by link with test check; health list.
+- Password (Basic Auth, Worker secret ADMIN\_PASSWORD) on /admin; venues list and edit; add by link with test check; health list.
 
 Done when:
 

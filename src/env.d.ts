@@ -1,5 +1,4 @@
-// Cloudflare Access for /admin (owner gate): team domain like 'name.cloudflareaccess.com' and the app's AUD tag.
+// Worker secret Mark sets with `wrangler secret put ADMIN_PASSWORD`; unset means /admin is closed.
 interface Env {
-  ACCESS_TEAM_DOMAIN?: string;
-  ACCESS_AUD?: string;
+  ADMIN_PASSWORD?: string;
 }
