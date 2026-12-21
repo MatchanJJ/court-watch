@@ -74,29 +74,29 @@ describe('GET /', () => {
     expect(body).toMatch(/venue=2">.*Can't check right now.*Can't tell.*Supreme Court<\/h3>/s);
     expect(body).toMatch(/venue=3">.*Can't tell.*Never Read<\/h3>/s);
     // Timeslots stay off the dashboard until a card is opened.
-    expect(body).not.toContain('aria-label="HomeCourt, Court 1');
+    expect(body).not.toContain('aria-label="Court 1');
   });
 
   it("opens one venue's timeslots from its card", async () => {
     const { body } = await get(`/?date=${tomorrow()}&venue=1`);
     expect(body).toContain('← All venues');
     expect(body).toContain('Checked 6 min ago');
-    expect(body).toContain('aria-label="HomeCourt, Court 1, 7 PM, open"');
-    expect(body).toContain('aria-label="HomeCourt, Court 1, 9 PM, booked"');
+    expect(body).toContain('aria-label="Court 1, 7 PM, open"');
+    expect(body).toContain('aria-label="Court 1, 9 PM, booked"');
     expect(body).toContain('Book on HomeCourt');
     expect(body).not.toContain('Supreme Court');
     // Tapping a slot keeps the venue open behind the sheet.
-    expect(body).toMatch(/href="\/\?date=[\d-]+&amp;venue=1&amp;slot=1%7C1%7C19"/);
+    expect(body).toMatch(/href="\/\?date=[\d-]+&amp;venue=1&amp;slot=1-19"/);
   });
 
   it("shows a stale venue as can't tell, never open, but keeps its Book link", async () => {
     const stale = (await get(`/?date=${tomorrow()}&venue=2`)).body;
     expect(stale).toContain("Can't check right now");
-    expect(stale).toContain(`aria-label="Supreme Court, Court 1, 7 PM, can't tell"`);
-    expect(stale).not.toMatch(/aria-label="Supreme Court, [^"]*, open"/);
+    expect(stale).toContain(`aria-label="Court 1, 7 PM, can't tell"`);
+    expect(stale).not.toMatch(/aria-label="[^"]*, open"/);
     expect(stale).toContain('Book on Supreme Court');
     const never = (await get(`/?date=${tomorrow()}&venue=3`)).body;
-    expect(never).toContain(`aria-label="Never Read, 7 PM, can't tell"`);
+    expect(never).toContain(`aria-label="7 PM, can't tell"`);
   });
 
   it('says so for a venue that is not saved', async () => {
@@ -127,11 +127,11 @@ describe('GET /', () => {
   });
 
   it('opens the slot sheet for an open cell only', async () => {
-    const open = await get(`/?date=${tomorrow()}&slot=${encodeURIComponent('1|1|19')}`);
+    const open = await get(`/?date=${tomorrow()}&venue=1&slot=1-19`);
     expect(open.body).toMatch(
       /<dialog open[^>]*>.*HomeCourt.*Court 1, 7 PM–8 PM.*₱300\/hr.*Book on HomeCourt/s,
     );
-    const stale = await get(`/?date=${tomorrow()}&slot=${encodeURIComponent('2|1|19')}`);
+    const stale = await get(`/?date=${tomorrow()}&venue=2&slot=1-19`);
     expect(stale.body).not.toContain('<dialog');
   });
 

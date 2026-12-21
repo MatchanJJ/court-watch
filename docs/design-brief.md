@@ -32,5 +32,5 @@ A phone-first grid that is honest above all: open, booked and “can’t tell”
 ## Accessibility
 
 - WCAG AA contrast in both themes; status always has a symbol as well as a colour.
-- Each cell reads aloud as “HomeCourt, Court 1, 7 PM, open”.
+- Each cell reads aloud as “Court 1, 7 PM, open”; the venue view's heading names the venue once, so the cells don't repeat it (it kept the 28-court page large).
 - Respects reduced motion.
