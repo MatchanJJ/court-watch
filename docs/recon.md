@@ -1,0 +1,96 @@
+# Recon: what each booking site exposes
+
+Phase 0, 2026-12-21, signed out. Each site was loaded in a real Chromium browser through [`recon/recon.mjs`](../recon/recon.mjs). The script recorded the booking grid's requests, then each feed was fetched once without a browser through [`recon/fixtures.mjs`](../recon/fixtures.mjs). Fixtures are for **2026-12-22** under `test/fixtures/<reader>/`, with personal fields replaced by `<redacted>` and a check that no phone number or email is left.
+
+## Summary
+
+| Venue | Platform → reader | Verdict | Requests per check | Booking link opens a date? |
+| --- | --- | --- | --- | --- |
+| HomeCourt PickleHouse | Custom (Laravel + Alpine) → `homecourt` | **Readable** | 1 (covers every date) | No |
+| Dinkside Panabo | Rezerv → `rezerv` | **Readable** | 1 | No |
+| Pickle Zone Panabo | DinkHubs → `dinkhubs` | **Readable** | 2 (courts + availability) | No |
+| ATP Arena | PickleBuddy (Supabase) → `picklebuddy` | **Readable, derived** | 8 small queries | No |
+| Supreme Court | **DulaCo** → `dulaco` | **Readable, derived** | 3 | No |
+
+No venue needs a browser reader. No robots.txt or terms forbids automated reading. All feeds answered a plain `fetch` with the `CourtWatch/1.0` User-Agent from a home connection. Requests from Cloudflare Worker addresses are untested until the first deploy, which matters most for Supreme Court (see below).
+
+"Derived" means the feed has no open/booked list. The reader rebuilds availability the way the site's own page does: opening hours minus bookings, holds, open play and blocks. Those readers carry more risk of showing a slot as open by mistake, so they fail as `changed` on any block type they don't model (see each section).
+
+## HomeCourt PickleHouse — `homecourt`
+
+- **Public slots:** yes. The court grid appears after you pick a court, with no login.
+- **Feed:** there is no XHR. `GET https://www.homecourtpicklehouse.com/booking` returns HTML with everything embedded in an Alpine component:
+  - `x-data="bookingForm([...courts])"`: courts `{id, name, status, operating_hours_start: "04:00:00", operating_hours_end: "01:00:00", classification}`.
+  - `existingBookings: JSON.parse('[...]')`: **every future booking for all dates** (513 rows on 2026-12-21, out to March 2027). Each row is `{court_id, booking_date, start_time, end_time, booking_status}` with status `Confirmed` or `Pending Verification`. There are no names in it.
+  - `pricing: JSON.parse('{rules:[{label, start_hour, end_hour, rate}], open_hour}')`: ₱250 morning, ₱300 afternoon, ₱350 evening.
+  - `serverNow: '2026-12-21T20:13:08'`.
+- **Site logic (copied from its script):** slots run hourly from the open hour through the close hour inclusive (04:00 … 01:00, so the last one is 1–2 AM). Hours before `open_hour` belong to the next calendar day. A slot is taken when a `confirmed` or `*pending*` booking covers it. Past slots are disabled.
+- **Slot length:** 60 min.
+- **Booking link:** `/booking?court_id=N` preselects a court. `?date=` is ignored; the date is set by the server to today.
+- **Terms:** a Privacy Policy and House Rules modal on the page. Nothing about automated access. robots.txt: `Disallow:` (empty), so everything is allowed.
+- **Fixture:** `homecourt/booking.html`, trimmed to the `bookingForm` element and script.
+
+## Dinkside Panabo — `rezerv`
+
+- **Public slots:** yes, under "Court Availability" (`/appointment-booking?apptId=…&locationId=…`), no login.
+- **Feed:** `GET https://customer-api.rezerv.co/v3/appt-schedule/timeslot_calendar?apptId={apptId}&locationId={locationId}&apptDate=YYYY-MM-DD`
+  - **Requires `Origin: https://dinksidepanabo.rezerv.co`**. Without it the API answers `500 "Object reference not set…"`, because the business is resolved from the Origin.
+  - Response: `{code: 0, data: {appointmentDate, slotDuration: 60, resourceOpeningTime: "08:00:00", resourceClosedTime: "1.00:00:00", resourceSlots: [{id, name: "Court 1", slots: [{startTime: "08:00:00", endTime: "09:00:00", price: 200, status}]}]}}`. Times are .NET TimeSpans, so midnight is `1.00:00:00`.
+  - Status: `Available` → open, `Unavailable` → booked, `Closed` → closed (past hours today). 6 courts, 08:00–24:00, ₱200–330.
+  - No personal data.
+- **Slot length:** 60 min (`slotDuration`).
+- **Booking link:** `?date=` is ignored. The page always opens on today.
+- **Terms:** venue T&C (`/v1/legal`) covers payment and cancellation only. robots.txt allows everything except `/account/`.
+- **Fixture:** `rezerv/timeslot-calendar.json`.
+
+## Pickle Zone Panabo — `dinkhubs`
+
+- **Public slots:** yes, a week grid on the home page, no login.
+- **Feed:** same origin, no special headers.
+  - `GET /api/courts` → `[{id: 150, name: "COURT 1(OPEN COURT)", pricePerHour: 200, isUnderMaintenance}]`
+  - `GET /api/reservations/availability?date=YYYY-MM-DD` → `[{courtId, startTime: "2026-12-22T05:00:00", endTime, status: "Available"|"Booked", bookerName, transactionId, remarks, openPlaySessionId}]`
+  - `bookerName`, `transactionId` and `remarks` are personal. The reader drops them and the fixture has them redacted.
+  - `/api/settings/public` holds the hours per weekday (`openHour: 5, closeHour: 24`). A SignalR hub (`/bookingHub`) pushes live updates; we don't use it.
+- **Slot length:** 60 min.
+- **Booking link:** `?date=` is ignored.
+- **Terms:** none found (`dinkhubs.com/terms` is 404). robots.txt is 404, so no restriction.
+- **Fixtures:** `dinkhubs/courts.json`, `dinkhubs/availability.json`.
+
+## ATP Arena — `picklebuddy`
+
+- **Public slots:** yes, through "Book a Court" (`/?book=true`), no login.
+- **Feed:** Supabase PostgREST at `https://piaekpyoekrcvyzhreqk.supabase.co/rest/v1/`. It needs `apikey` and `Authorization: Bearer` set to the site's **publishable** key (`sb_publishable_…`), which is served to every browser in the site's JS. The company is found by slug: `companies?slug=eq.atparena` → `id`.
+  - `courts?company_id=eq.{id}&is_active=eq.true`: `{id, name, price_per_hour, open_hour: 6, close_hour: 23, operating_days, weekly_schedule: {"0": {open, close, shifts: [{open, close, price}]}}}`
+  - `bookings?select=court_id,hours_booked,status,booking_date&booking_date=eq.D&status=neq.cancelled`: `hours_booked: [18, 19, 20]`
+  - `booking_holds` (live 15-min holds), `open_play_sessions` (court_ids, start_hour, end_hour, is_overnight), `blocked_days`, `court_custom_hours`, `tournaments` (block_booking), `settings` keys `feature_slot_block` and `slot_blocks` (JSON string: `{from, to, courts: [], s, e, reason}`. An empty `courts` list means all courts; there is a real one on 2026-12-25, 06:00–15:00, "Christmas day").
+  - Every select is narrowed to the columns we need, so no personal data comes back.
+- **Derived logic:** a slot is open when the hour is inside that weekday's `weekly_schedule` for the court and not covered by a booking, hold, open play, tournament block, slot block or blocked day. The reader fails as `changed` if `court_custom_hours` is non-empty (not modelled yet).
+- **Slot length:** 60 min.
+- **Booking link:** `/?book=true`; `?date=` is ignored.
+- **Terms:** no terms page found. robots.txt is Cloudflare-managed: `Allow: /`, `Content-Signal: search=yes, ai-train=no`. Court Watch isn't AI training, so this is fine.
+- **Fixtures:** `picklebuddy/*.json` (8 files).
+
+## Supreme Court — `dulaco`
+
+- **Platform:** DulaCo (the `hide_dulaco_branding` flag; terms at `/terms` are DulaCo's). The earlier plain-fetch refusal didn't happen this time. The page loads a Cloudflare JS challenge script, but the browser was not blocked and the API answered plain fetches from a home connection. **Still to check: requests from a Cloudflare Worker.**
+- **Public slots:** yes, no login.
+- **Feed:** same origin, no special headers.
+  - `GET /api/venue?venue=supremecourtpicklehub` (~200 KB): `venue`, `courts` (**28 pickleball courts plus 2 `table_tennis` tables**, so filter on `sport_slug`), `schedules` (per weekday and sport: `open_hour: 0, close_hour: 24, off_peak_rate: 200, peak_rate: 300, peak_hours`, `closed_gaps`), `holidayOverrides`, `maintenanceBlocks` (`court_id, block_date, start_hour, end_hour`).
+  - `GET /api/bookings?date=D&includeNextDayTail=1&includeTournamentBlocks=1`: `{bookings: [{courtId, bookingDate, startTime: 21, endTime: 22, status: "CONFIRMED", holdExpiresAt, customerName, customerEmail, …}], tournamentBlocks}`. **It publicly exposes customer names and emails.** The reader keeps only court, hours and status; the fixture has them redacted.
+  - `GET /api/open-plays?startDate=D&endDate=D&summary=scheduler&light=1`: open-play sessions hold courts (`courtIds`, `startHour`, `endHour`) and include player names (`playerPreviews`), which are dropped.
+- **Derived logic:** open = inside the schedule for that sport and weekday, not booked or held, not in an open play, maintenance block or tournament block. The reader fails as `changed` on a non-empty `holidayOverrides` or `closed_gaps` until those are modelled.
+- **Slot length:** 60 min. Open 24 hours.
+- **Booking link:** `?date=` is ignored.
+- **Terms:** DulaCo's terms cover venues, payments and AI receipt checks, with nothing on automated access. robots.txt is Cloudflare-managed `Allow: /`, the same as PickleBuddy.
+- **Fixtures:** `supremecourt/venue.json` (trimmed to what a reader needs), `bookings.json`, `open-plays.json`.
+
+## What this changes in the design (needs Mark's call)
+
+1. **Supreme Court is on DulaCo**, so its reader is `dulaco`, a platform reader, not a custom one.
+2. **No site opens a booking link on a given date.** `bookingUrl` returns the venue's booking page for every reader, so FR-7's "on the chosen date" never applies yet.
+3. **"One request" is per venue, not per check.** PickleBuddy needs 8 small sequential queries and DulaCo 3. They still go one at a time with the 10 s timeout each. The TRD pipeline diagram says "one request".
+4. **HomeCourt returns all dates in one page.** `fetchDay` is per date, so 7 calls would load the same ~220 KB page 7 times. Proposal: `ReaderContext` gets a per-run memo, so a reader can reuse one response for several dates in the same run.
+5. **Rezerv needs `apptId` and `locationId`**, which only appear on the "Court Availability" link, not the home link. Proposal: the admin pastes that link, and `configFromUrl` reads both IDs plus the subdomain for the `Origin` header.
+6. **Slots after midnight.** HomeCourt runs to 2 AM and counts 00:00–02:00 as part of the day before. DulaCo is open 24 h and returns a next-day "tail". Proposal: a play date covers the venue's business day, so a slot can carry the next calendar date in `start`.
+7. **The 45-minute stale rule conflicts with hourly checks for days 3–7.** Those days are re-checked only after 60 minutes, so their data would always be over 45 minutes old and show "can't tell". Proposal: stale after three missed checks for that date, which is 45 min for today and tomorrow and 3 h for days 3–7.
+8. **Supreme Court has 28 courts**, so its grid section is long. The Design Brief's "sort by most open" helps. Collapsing venues with many courts could be a Phase 4 detail.
