@@ -69,10 +69,10 @@ describe('GET /', () => {
     const { status, body } = await get(`/?date=${tomorrow()}`);
     expect(status).toBe(200);
     expect(body).toMatch(
-      /class="card" href="\/\?date=[\d-]+&amp;venue=1">.*HomeCourt.*Checked 6 min ago.*4 open slots.*2 courts · next open 7 PM · from ₱300\/hr/s,
+      /class="card" href="\/\?date=[\d-]+&amp;venue=1">.*Checked 6 min ago.*>4<small> open slots<\/small>.*HomeCourt<\/h3>.*Next open at 7 PM\..*2 courts.*from ₱300\/hr/s,
     );
-    expect(body).toMatch(/venue=2">.*Supreme Court.*Can't check right now.*Can't tell/s);
-    expect(body).toMatch(/venue=3">.*Never Read.*Can't tell/s);
+    expect(body).toMatch(/venue=2">.*Can't check right now.*Can't tell.*Supreme Court<\/h3>/s);
+    expect(body).toMatch(/venue=3">.*Can't tell.*Never Read<\/h3>/s);
     // Timeslots stay off the dashboard until a card is opened.
     expect(body).not.toContain('aria-label="HomeCourt, Court 1');
   });
