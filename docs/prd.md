@@ -42,7 +42,7 @@ Five Panabo venues take bookings on five different sites, so finding an open cou
 - FR-12 Paste a booking link; the app picks the reader from the web address, runs a test check, shows the parsed courts and slots, and saves the venue.
 - FR-13 Edit a venue’s name, hours, price and link, or switch it off.
 - FR-14 A health list shows each venue’s last success, failures in a row and last error.
-- FR-15 Telegram message to Mark after 3 failures in a row, and again when the venue recovers.
+- FR-15 `/admin` marks a venue “needs attention” after 3 failures in a row, and clears it when the venue recovers. No push alerts.
 
 **Adding platforms**
 

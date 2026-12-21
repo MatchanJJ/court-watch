@@ -13,7 +13,6 @@ One Worker handles two jobs. On its timer it picks the checks that are due, runs
 | Database | Cloudflare D1, raw SQL migrations | Same setup and habits as Rain Alert |
 | Feed checks | Zod schemas for every feed response | A changed feed fails loudly as “site changed” instead of producing wrong slots |
 | Tests | Vitest with @cloudflare/vitest-plugin, running in workerd with real D1 | The setup Rain Alert already uses |
-| Alerts | Telegram Bot API, a bot of its own | Same pattern as Rain Alert |
 | Admin access | Cloudflare Access in front of /admin | Only Mark gets in, with no login code to write |
 | CI and deploy | GitHub Actions: typecheck, lint, test on each PR; deploy and D1 migrations on merge to main | Same pipeline as Rain Alert |
 
@@ -29,10 +28,10 @@ flowchart TD
   reader <--> feed["Venue's booking feed<br/>outside Court Watch"]
   reader --> check["Zod shape check<br/>keeps court, time, status"]
   check -- ok --> snap["D1 snapshot<br/>replaced only when ok"] --> grid["Grid page<br/>stale after 45 min"] --> players["Players<br/>tap Book on venue's site"]
-  check -- fail --> health["Venue health<br/>failures in a row, backoff"] --> tg["Telegram to Mark<br/>after 3 failures"]
+  check -- fail --> health["Venue health<br/>failures in a row, backoff"] --> adm["/admin<br/>needs attention after 3 failures"]
 ```
 
-A failed or changed read never touches the saved slots; it only counts toward the alert, and the page marks the venue stale once its last good read passes 45 minutes.
+A failed or changed read never touches the saved slots; it only counts toward the venue’s health on `/admin`, and the page marks the venue stale once its last good read passes 45 minutes.
 
 ## Reader interface and registry
 
@@ -110,8 +109,7 @@ create table venue_health (
   last_success_at text,
   failures_in_row integer not null default 0,
   last_error text,
-  next_check_after text,                   -- backoff
-  alerted_at text
+  next_check_after text                    -- backoff
 );
 
 create table settings (key text primary key, value text not null);
@@ -153,5 +151,5 @@ create table settings (key text primary key, value text not null);
 
 - GitHub Actions on every PR: typecheck, lint, test.
 - On merge to main: wrangler deploy and D1 migrations.
-- Secrets set by you: CLOUDFLARE\_API\_TOKEN in GitHub; TELEGRAM\_BOT\_TOKEN and TELEGRAM\_CHAT\_ID as Worker secrets.
+- Secrets set by you: CLOUDFLARE\_API\_TOKEN in GitHub; ACCESS\_TEAM\_DOMAIN and ACCESS\_AUD as Worker variables.
 - Repo MatchanJJ/court-watch, branches per conventionalbranch.org, one PR per phase.

@@ -34,7 +34,7 @@ Finding a free court in Panabo means opening five booking sites one by one, each
 
 **3. Saving.** A successful check replaces that venue’s saved slots for that date. A failed check keeps nothing new and leaves the old slots marked with their age.
 
-**4. Freshness.** Slots older than 45 minutes (three missed checks) are shown as “can’t check right now”, never as open. After three failures in a row the admin gets a Telegram message, and another when it recovers.
+**4. Freshness.** Slots older than 45 minutes (three missed checks) are shown as “can’t check right now”, never as open. After three failures in a row the venue is marked “needs attention” on `/admin`, which the admin checks; there are no push alerts.
 
 **5. The page.** Pick a date and see the grid. Filters narrow it to a time window and a number of hours in a row (“2 hours from 7 PM”). Tapping an open slot shows the venue, court, time and price with a Book button.
 
@@ -52,7 +52,7 @@ Chosen: feed readers first, on one interface that a browser reader can join late
 | Real browser on a timer | Reads any page a person can see | Needs a server that runs a browser; slower, heavier, more likely to be blocked |
 | Feeds first, browser as backup | Covers a site with no usable feed | Two runtimes to maintain; worth it only once a site forces it |
 
-The main risk is a site changing its feed without warning. Saved-response tests, a strict check of every feed’s shape, “can’t check right now” on stale data, and a Telegram alert after three failures keep that from turning into wrong data.
+The main risk is a site changing its feed without warning. Saved-response tests, a strict check of every feed’s shape, “can’t check right now” on stale data, and a “needs attention” mark on `/admin` after three failures keep that from turning into wrong data.
 
 ## Venues, open questions and calls to check
 
@@ -76,7 +76,7 @@ First look on 2026-12-21, from a plain page fetch with no browser and no login. 
 
 - Checks every 15 minutes for today and tomorrow, hourly for days 3 to 7, only during opening hours.
 - Slots older than 45 minutes show as “can’t check right now”.
-- Telegram alert to you after three failures in a row, and on recovery.
+- A “needs attention” mark on `/admin` after three failures in a row, cleared on the next good read.
 - The admin page sits behind Cloudflare Access, so only you can add or edit venues.
 - Nothing about bookers is stored: no names, numbers or booking details, only court, time, status and price.
 - Alerts for a slot opening up, and a Find a court tab inside Court Split, wait for after v1.
