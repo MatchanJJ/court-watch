@@ -1,0 +1,7 @@
+docs/
+test/fixtures/
+recon/out/
+court-watch-docs/
+worker-configuration.d.ts
+package-lock.json
+recon/package-lock.json

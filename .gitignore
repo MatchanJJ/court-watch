@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+dist/
+.dev.vars*
+.env*
+# planning bootstrap prompt; the docs themselves live in docs/
+court-watch-docs/
