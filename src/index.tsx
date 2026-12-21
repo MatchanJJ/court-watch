@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { admin } from './admin/routes';
 import { runChecks } from './checker/run';
 import { loadDay, pickDate } from './grid/load';
 import { findSlots } from './grid/model';
@@ -8,6 +9,7 @@ import { telegramNotifier } from './telegram';
 export const app = new Hono<{ Bindings: Env }>();
 
 app.get('/health', (c) => c.json({ ok: true }));
+app.route('/admin', admin);
 
 const int = (s: string | undefined, min: number, max: number) => {
   const n = Number(s);
