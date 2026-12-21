@@ -141,6 +141,29 @@ describe('GET /', () => {
     );
   });
 
+  it('puts the venue with the most open slots in the range first', async () => {
+    await env.DB.prepare(
+      `insert into venues (id, name, booking_url, reader_id, opens_at, closes_at)
+       values (4, 'Early Bird', 'https://early.dinkhubs.com', 'dinkhubs', '06:00', '24:00')`,
+    ).run();
+    const d = tomorrow();
+    const slot = (h: number) => ({
+      start: `${d}T${String(h).padStart(2, '0')}:00`,
+      end: `${d}T${String(h + 1).padStart(2, '0')}:00`,
+      status: 'open',
+      priceCentavos: 20000,
+    });
+    // Most open over the whole day (5), but none from 7 PM.
+    const early = [{ courtKey: 'a', courtName: 'Court A', slots: [6, 7, 8, 9, 10].map(slot) }];
+    await env.DB.prepare('insert into snapshots values (4, ?, ?, ?)')
+      .bind(d, minutesAgo(6), JSON.stringify(early))
+      .run();
+    const order = (body: string) =>
+      [...body.matchAll(/<h3 class="ctitle">([^<]+)</g)].map((m) => m[1]);
+    expect(order((await get(`/?date=${d}`)).body)[0]).toBe('Early Bird');
+    expect(order((await get(`/?date=${d}&from=19&to=22`)).body)[0]).toBe('HomeCourt');
+  });
+
   it('highlights the filtered hours in the venue grid and keeps the rest of the day', async () => {
     const { body } = await get(`/?date=${tomorrow()}&venue=1&from=20&to=21`);
     expect(body).toMatch(/<th scope="col" class="sel">8p<\/th>/);

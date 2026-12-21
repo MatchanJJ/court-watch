@@ -194,7 +194,7 @@ export function GridPage(props: { day: Day; now: Date; q: PageQuery }) {
                 Venues
               </h2>
               <ul class="cards">
-                {day.venues.map((v) => (
+                {byRangeOpen(day.venues, q).map((v) => (
                   <li>
                     <VenueCard v={v} day={day} q={q} nowHour={nowHour} />
                   </li>
@@ -251,6 +251,18 @@ function rangeOf(q: PageQuery) {
         ? `from ${hourLabel(q.from)}`
         : `before ${hourLabel(to ?? 0)}`;
   return { set, both: q.from != null && to != null, has, label };
+}
+
+/** Venues with the most open slots in the range first; stable, so ties keep the day's order. */
+function byRangeOpen(venues: VenueDay[], q: PageQuery): VenueDay[] {
+  const r = rangeOf(q);
+  if (!r.set) return venues;
+  const open = (v: VenueDay) =>
+    v.courts.reduce(
+      (n, c) => n + c.cells.filter((x) => x.status === 'open' && r.has(x.hour)).length,
+      0,
+    );
+  return [...venues].sort((a, b) => open(b) - open(a));
 }
 
 /** Column classes: the current hour, and the filtered hours highlighted. */
