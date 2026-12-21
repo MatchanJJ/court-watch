@@ -1,0 +1,78 @@
+[
+ {
+  "id": "99360c41-2837-42fc-849d-8cfcc4775c34",
+  "name": "Court 1",
+  "is_active": true,
+  "price_per_hour": 300,
+  "availability_hours": null,
+  "time_pricing": {
+   "enabled": true,
+   "evening": 330,
+   "morning": 280,
+   "afternoon": 250,
+   "normal_hours": 300,
+   "early_morning": 350,
+   "evening_range": {
+    "end": 24,
+    "start": 18
+   },
+   "morning_range": {
+    "end": 9,
+    "start": 4
+   },
+   "afternoon_range": {
+    "end": 15,
+    "start": 9
+   },
+   "normal_hours_range": {
+    "end": 18,
+    "start": 15
+   },
+   "early_morning_range": {
+    "end": 4,
+    "start": 0
+   }
+  },
+  "day_pricing": {
+   "enabled": false
+  }
+ },
+ {
+  "id": "3f8be624-2b60-4fbf-9885-0c7454e9afb5",
+  "name": "Court 2",
+  "is_active": true,
+  "price_per_hour": 300,
+  "availability_hours": null,
+  "time_pricing": {
+   "enabled": true,
+   "evening": 330,
+   "morning": 280,
+   "afternoon": 250,
+   "normal_hours": 300,
+   "early_morning": 350,
+   "evening_range": {
+    "end": 24,
+    "start": 18
+   },
+   "morning_range": {
+    "end": 9,
+    "start": 4
+   },
+   "afternoon_range": {
+    "end": 15,
+    "start": 9
+   },
+   "normal_hours_range": {
+    "end": 18,
+    "start": 15
+   },
+   "early_morning_range": {
+    "end": 4,
+    "start": 0
+   }
+  },
+  "day_pricing": {
+   "enabled": false
+  }
+ }
+]

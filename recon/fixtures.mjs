@@ -12,6 +12,13 @@ const PB = 'https://piaekpyoekrcvyzhreqk.supabase.co/rest/v1';
 const PB_KEY = 'sb_publishable_Hq6wJ2AGdLjDC-dwKoRKFQ_PIFjp0bN';
 const PB_CO = '98805633-336e-4d66-b33c-4dbc9ddbb797';
 const pbHeaders = { apikey: PB_KEY, authorization: `Bearer ${PB_KEY}` };
+// PickleConnect's public anon key, served to every visitor in its supabase-config.js.
+const PC = 'https://ipqdiwsriwvaedndmkfa.supabase.co/rest/v1';
+const PC_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlwcWRpd3NyaXd2YWVkbmRta2ZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzExNzU2MzEsImV4cCI6MjA4Njc1MTYzMX0.62BvoyS9hfD9WT7uQj0idfwK3U5DTEXI2Fqg2BekPmw';
+const PC_FAC = '3da5971b-0ee6-4e34-ae1a-7c2e365a3607'; // Pickle Labs
+const pcHeaders = { apikey: PC_KEY, authorization: `Bearer ${PC_KEY}` };
+const PC_TO = new Date(Date.parse(`${D}T00:00:00Z`) + 7 * 86400e3).toISOString().slice(0, 10);
 const RZ_ORIGIN = {
   origin: 'https://dinksidepanabo.rezerv.co',
   referer: 'https://dinksidepanabo.rezerv.co/',
@@ -33,6 +40,23 @@ const SITES = {
       'timeslot-calendar.json',
       `https://customer-api.rezerv.co/v3/appt-schedule/timeslot_calendar?${RZ}&apptDate=${D}`,
       RZ_ORIGIN,
+    ],
+  ],
+  pickleconnect: [
+    [
+      'facility.json',
+      `${PC}/facilities?select=id,operating_hours,max_booking_days&slug=eq.pickle-labs`,
+      pcHeaders,
+    ],
+    [
+      'courts.json',
+      `${PC}/courts?select=id,name,is_active,price_per_hour,availability_hours,time_pricing,day_pricing&facility_id=eq.${PC_FAC}&order=name.asc`,
+      pcHeaders,
+    ],
+    [
+      'sessions.json',
+      `${PC}/sessions?select=court_id,start_time,bookings(status)&facility_id=eq.${PC_FAC}&start_time=gte.${D}T00:00:00%2B08:00&start_time=lt.${PC_TO}T00:00:00%2B08:00&order=start_time.asc`,
+      pcHeaders,
     ],
   ],
   picklebuddy: [
