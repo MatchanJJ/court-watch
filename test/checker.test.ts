@@ -97,6 +97,30 @@ describe('runChecks', () => {
     expect((await health(id))!.failures_in_row).toBe(0);
   });
 
+  it('only refreshes fetched_at for a day that did not change, and resaves one that did', async () => {
+    const id = await addVenue();
+    await runChecks(env, NOW, deps());
+    // Mark the saved JSON so a resend would be visible.
+    await env.DB.prepare('update snapshots set courts_json = \'"kept"\' where venue_id = ?')
+      .bind(id)
+      .run();
+    replies = (url) =>
+      url.includes('availability?date=2026-12-23')
+        ? { status: 200, body: availability } // tomorrow now has bookings
+        : okReplies(url);
+    const later = at('2026-12-22T19:15');
+    await runChecks(env, later, deps());
+    const rows = await env.DB.prepare(
+      "select play_date, fetched_at, courts_json = '\"kept\"' kept from snapshots where venue_id = ? and play_date <= '2026-12-23' order by play_date",
+    )
+      .bind(id)
+      .all();
+    expect(rows.results).toEqual([
+      { play_date: '2026-12-22', fetched_at: later.toISOString(), kept: 1 },
+      { play_date: '2026-12-23', fetched_at: later.toISOString(), kept: 0 },
+    ]);
+  });
+
   it('sends one request at a time, with the Court Watch User-Agent', async () => {
     await addVenue();
     let inFlight = 0;
