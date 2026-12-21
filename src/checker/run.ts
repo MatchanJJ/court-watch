@@ -109,6 +109,9 @@ export async function checkVenue(env: Env, now: Date, job: VenueJob, deps: Deps)
     memo: new Map(),
   };
 
+  // Good reads are saved together in one write at the end: one D1 round trip per check, not per date.
+  const reads: Read[] = [];
+  let failure: { date: string; ms: number; f: ReaderFailure } | undefined;
   // Sequential on purpose: one request per venue at a time, and an easy budget to count.
   for (const date of job.dates) {
     // shortcut: assumes no check needs more than MAX_REQUESTS_PER_CHECK; raise it with a new reader.
@@ -118,14 +121,26 @@ export async function checkVenue(env: Env, now: Date, job: VenueJob, deps: Deps)
       const reader = readerById(row.reader_id);
       if (!reader) throw new ReaderFailure('changed', `no reader '${row.reader_id}'`);
       const courts = await reader.fetchDay(toVenue(row), date, ctx);
-      await saveSuccess(db, row, date, now, Date.now() - started, courts);
+      reads.push({ date, ms: Date.now() - started, courts });
     } catch (e) {
       const f =
         e instanceof ReaderFailure ? e : new ReaderFailure('changed', `unexpected: ${String(e)}`);
-      await saveFailure(db, row, date, now, Date.now() - started, f, settings.check_interval_min);
+      failure = { date, ms: Date.now() - started, f };
       break; // don't hammer a venue that just failed
     }
   }
+  // Successes first: they reset the failure count that saveFailure then adds to.
+  if (reads.length) await saveSuccess(db, row, now, reads);
+  if (failure)
+    await saveFailure(
+      db,
+      row,
+      failure.date,
+      now,
+      failure.ms,
+      failure.f,
+      settings.check_interval_min,
+    );
   console.log(JSON.stringify({ job: 'checks', venue: row.id, dates: job.dates.length, requests }));
 }
 
@@ -142,27 +157,22 @@ function toVenue(r: VenueRow): Venue {
   };
 }
 
-async function saveSuccess(
-  db: D1Database,
-  v: VenueRow,
-  date: string,
-  now: Date,
-  ms: number,
-  courts: unknown,
-) {
+type Read = { date: string; ms: number; courts: unknown };
+
+async function saveSuccess(db: D1Database, v: VenueRow, now: Date, reads: Read[]) {
   const at = now.toISOString();
+  const snap = db.prepare(
+    `insert into snapshots (venue_id, play_date, fetched_at, courts_json) values (?, ?, ?, ?)
+     on conflict (venue_id, play_date) do update set fetched_at = excluded.fetched_at, courts_json = excluded.courts_json`,
+  );
+  const check = db.prepare(
+    "insert into checks (venue_id, play_date, started_at, duration_ms, outcome) values (?, ?, ?, ?, 'ok')",
+  );
   await db.batch([
-    db
-      .prepare(
-        `insert into snapshots (venue_id, play_date, fetched_at, courts_json) values (?, ?, ?, ?)
-         on conflict (venue_id, play_date) do update set fetched_at = excluded.fetched_at, courts_json = excluded.courts_json`,
-      )
-      .bind(v.id, date, at, JSON.stringify(courts)),
-    db
-      .prepare(
-        "insert into checks (venue_id, play_date, started_at, duration_ms, outcome) values (?, ?, ?, ?, 'ok')",
-      )
-      .bind(v.id, date, at, ms),
+    ...reads.flatMap((r) => [
+      snap.bind(v.id, r.date, at, JSON.stringify(r.courts)),
+      check.bind(v.id, r.date, at, r.ms),
+    ]),
     db
       .prepare(
         `insert into venue_health (venue_id, last_success_at, failures_in_row) values (?, ?, 0)
