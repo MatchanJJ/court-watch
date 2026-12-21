@@ -126,6 +126,16 @@ describe('admin venues', () => {
     const r = await req('/admin');
     expect(r.body).toContain('timeout: slow');
     expect(r.body).toMatch(/2 failures in a row/);
+    expect(r.body).toContain('All active venues are reading fine.');
+  });
+
+  it('flags a venue with 3 failures in a row as needing attention', async () => {
+    await env.DB.prepare(
+      "insert into venue_health (venue_id, failures_in_row, last_error) values (1, 3, 'changed: new status')",
+    ).run();
+    const r = await req('/admin');
+    expect(r.body).toMatch(/Needs attention: [^<]*\./);
+    expect(r.body).toContain('changed: new status');
   });
 
   it('names a link no reader knows', async () => {

@@ -77,14 +77,25 @@ async function alreadySaved(
   return row != null;
 }
 const DUPLICATE = 'That venue is already saved (same booking site).';
+// Matches the backoff: by the third failure in a row it is not a one-off blip.
+const NEEDS_ATTENTION = 3;
 
 admin.get('/', async (c) => {
   const { results } = await c.env.DB.prepare(
     `select v.*, h.last_success_at, h.failures_in_row, h.last_error
      from venues v left join venue_health h on h.venue_id = v.id order by v.is_active desc, v.name`,
   ).all<VenueRow>();
+  const failing = results.filter((v) => v.is_active && (v.failures_in_row ?? 0) >= NEEDS_ATTENTION);
   return c.html(
     <Layout title="Venues">
+      {failing.length > 0 ? (
+        <p class="bad" role="status">
+          Needs attention: {failing.map((v) => v.name).join(', ')}. Their slots show "can't tell"
+          until a check succeeds.
+        </p>
+      ) : (
+        <p role="status">All active venues are reading fine.</p>
+      )}
       <table>
         <thead>
           <tr>
@@ -112,6 +123,9 @@ admin.get('/', async (c) => {
                   : 'Never read'}
                 {(v.failures_in_row ?? 0) > 0 && (
                   <div class="bad">
+                    {(v.failures_in_row ?? 0) >= NEEDS_ATTENTION && (
+                      <strong>Needs attention. </strong>
+                    )}
                     {v.failures_in_row} failures in a row: {v.last_error}
                   </div>
                 )}

@@ -11,7 +11,6 @@ const NOW = at('2026-12-22T19:00');
 type Reply = { status: number; body: string } | 'timeout';
 let replies: (url: string) => Reply;
 let requests: string[];
-let sent: string[];
 
 const fetchFn = (async (input: RequestInfo | URL) => {
   const url = String(input);
@@ -20,7 +19,7 @@ const fetchFn = (async (input: RequestInfo | URL) => {
   if (r === 'timeout') throw new DOMException('timed out', 'TimeoutError');
   return new Response(r.body, { status: r.status });
 }) as typeof fetch;
-const deps = () => ({ fetch: fetchFn, notify: async (text: string) => void sent.push(text) });
+const deps = () => ({ fetch: fetchFn });
 
 const okReplies = (url: string): Reply =>
   url.endsWith('/api/courts')
@@ -51,7 +50,6 @@ const health = (id: number) =>
     failures_in_row: number;
     last_error: string | null;
     next_check_after: string | null;
-    alerted_at: string | null;
     last_success_at: string | null;
   }>();
 
@@ -63,7 +61,6 @@ beforeEach(async () => {
   );
   replies = okReplies;
   requests = [];
-  sent = [];
 });
 
 describe('runChecks', () => {
@@ -151,22 +148,17 @@ describe('runChecks', () => {
     expect(rows.results).toEqual([{ outcome: 'timeout' }, { outcome: 'blocked' }]);
   });
 
-  it('alerts once after 3 failures in a row, and again on recovery', async () => {
+  it('counts failures in a row and resets them on recovery', async () => {
     const id = await addVenue();
     replies = () => ({ status: 500, body: 'down' });
     // Hourly runs are always past the backoff.
     for (const t of ['19:00', '20:00', '21:00', '22:00'])
       await runChecks(env, at(`2026-12-22T${t}`), deps());
-    expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatch(/Pickle Zone Panabo.*3 failed checks in a row/s);
-    expect((await health(id))!.alerted_at).not.toBeNull();
+    expect((await health(id))!.failures_in_row).toBe(3); // 22:00 falls inside the 74-min backoff
 
     replies = okReplies;
     await runChecks(env, at('2026-12-22T23:00'), deps());
-    expect(sent).toHaveLength(2);
-    expect(sent[1]).toMatch(/Pickle Zone Panabo.*back/s);
     const h = (await health(id))!;
-    expect(h.alerted_at).toBeNull();
     expect(h.failures_in_row).toBe(0);
     expect(h.next_check_after).toBeNull();
   });
