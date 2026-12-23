@@ -33,15 +33,17 @@ describe('paddletop reader', () => {
     expect(ctx.seen[0]!.headers.get('apikey')).toMatch(/^sb_publishable_/);
   });
 
-  it('maps held as booked and past as closed', async () => {
+  it('maps held as booked, past and closed as closed', async () => {
     const body = mutate(availability, (d) => {
       const slots = (d as { courts: { slots: { status: string }[] }[] }).courts[0]!.slots;
       slots[0]!.status = 'past';
       slots[1]!.status = 'held';
+      slots[2]!.status = 'closed';
     });
     const days = await paddletop.fetchDay(v, '2026-12-22', routes(body));
     expect(slotAt(days, 'Court 1', '2026-12-22T08:00')?.status).toBe('closed');
     expect(slotAt(days, 'Court 1', '2026-12-22T09:00')?.status).toBe('booked');
+    expect(slotAt(days, 'Court 1', '2026-12-22T10:00')?.status).toBe('closed');
   });
 
   it('fails as changed on an unknown status or when booking is switched off', async () => {
