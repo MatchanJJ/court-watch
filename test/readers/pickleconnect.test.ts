@@ -66,7 +66,8 @@ describe('pickleconnect reader', () => {
     expect(c.seen).toHaveLength(3);
     expect(c.seen.every((s) => s.headers.get('apikey'))).toBe(true);
     const q = c.seen.map((s) => decodeURIComponent(s.url)).join(' ');
-    expect(q).toContain('bookings(status)');
+    expect(q).toContain('bookings!inner(status)');
+    expect(q).toContain('&bookings.status=in.(confirmed,checked_in)');
     expect(q).not.toMatch(/user_id|full_name|profiles|stream_key|select=\*/);
   });
 

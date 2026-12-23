@@ -158,7 +158,7 @@ Added 2026-12-22 at Mark's request.
 - **Feed (what the reader asks for):**
   - `facilities?select=id,operating_hours,max_booking_days&slug=eq.<slug>`. `operating_hours` has a schedule per weekday (`open`, `close`, `closed`, `hourly_status`) and `custom_dates` that override it, e.g. holiday hours.
   - `courts?select=id,name,is_active,price_per_hour,availability_hours,time_pricing,day_pricing&facility_id=eq.<id>`. The site's own `select=*` also returns each court's livestream `stream_key`, so the reader names its columns.
-  - `sessions?select=court_id,start_time,bookings(status)&facility_id=eq.<id>&start_time=…` for a week. The site also reads booker `user_id`s and `profiles.full_name`; the reader asks only for the booking status.
+  - `sessions?select=court_id,start_time,bookings!inner(status)&bookings.status=in.(confirmed,checked_in)&facility_id=eq.<id>&start_time=…` for a week: only the booked sessions, about 9 KB instead of 41 KB. The site also reads booker `user_id`s and `profiles.full_name`; the reader asks only for the booking status.
 - **Site logic (copied from its script):**
   - Hours come from the weekday schedule, replaced by a custom date that has `hourly_status`; a custom date with `closed: true` has no slots. Hours marked `closed` are hidden; a custom date's `blocked` hours show as blocked.
   - A slot is taken when any session on that court and hour has a `confirmed` or `checked_in` booking. `pending_payment` shows yellow but stays bookable.

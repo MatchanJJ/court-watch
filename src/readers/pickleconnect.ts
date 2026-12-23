@@ -117,8 +117,10 @@ export const pickleconnect: Reader = {
         `courts?select=id,name,is_active,price_per_hour,availability_hours,time_pricing,day_pricing&facility_id=eq.${fac!.id}&order=name.asc`,
         Courts,
       );
+      // Only the booked sessions: a week of all of them is five times the JSON to parse.
       const sessions = await get(
-        `sessions?select=court_id,start_time,bookings(status)&facility_id=eq.${fac!.id}` +
+        `sessions?select=court_id,start_time,bookings!inner(status)&facility_id=eq.${fac!.id}` +
+          `&bookings.status=in.(${TAKEN.join(',')})` +
           `&start_time=gte.${from}T00:00:00%2B08:00&start_time=lt.${to}T00:00:00%2B08:00`,
         Sessions,
       );
