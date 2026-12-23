@@ -120,7 +120,7 @@ create table settings (key text primary key, value text not null);
 
 **Scheduling**
 
-- Cron every 15 minutes. A planner picks the due pairs of venue and date: today and tomorrow every run; days 3 to 7 when the last success is over 60 minutes old; around the clock, closed hours included; never before next\_check\_after. The cron only plans: it sends one queue message per due venue (`court-watch-checks`, batch size 1), and each message is checked in its own invocation, its dates one at a time, stopping at the venue's first failure. The days it read cleanly are saved together in one D1 batch at the end of the job. The request budget applies per venue job.
+- Cron every 15 minutes. A planner picks the due pairs of venue and date: today and tomorrow every run; days 3 to 7 when the last success is over 60 minutes old, at most two of them per venue per run (most overdue first), which keeps each check's CPU down and still covers all five within the hour; around the clock, closed hours included; never before next\_check\_after. The cron only plans: it sends one queue message per due venue (`court-watch-checks`, batch size 1), and each message is checked in its own invocation, its dates one at a time, stopping at the venue's first failure. The days it read cleanly are saved together in one D1 batch at the end of the job. The request budget applies per venue job.
 - Backoff after failures: skip 1, 2, 4 then 4 runs (at most one check an hour) until a success resets it.
 - Prune checks older than 14 days and snapshots for past dates once a day.
 

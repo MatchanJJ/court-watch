@@ -18,25 +18,36 @@ export type PlanInput = {
 
 export type DueCheck = { venueId: number; date: string };
 
+// Each date adds CPU to its venue's check, and the free plan allows 10 ms. Two per run still covers
+// the 5 later days within the hour.
+const MAX_FAR_PER_RUN = 2;
+
 /** Which venue and date pairs are due this run, most overdue first (TRD: Scheduling). */
 export function planChecks({ now, settings, venues, health, lastSuccess }: PlanInput): DueCheck[] {
   // Around the clock, closed hours included: people book online at night, and the page must not
   // fall back to "can't tell" every evening.
   const dates = playDates(now, settings.days_ahead);
-  const due: (DueCheck & { age: number })[] = [];
+  const due: (DueCheck & { age: number; far: boolean })[] = [];
   for (const v of venues) {
     const next = health.get(v.id)?.nextCheckAfter;
     if (next && now < next) continue;
     dates.forEach((date, i) => {
       const last = lastSuccess.get(`${v.id}|${date}`);
       const age = last ? (now.getTime() - last.getTime()) / 60_000 : Infinity;
-      if (i < settings.near_days || age >= settings.far_interval_min)
-        due.push({ venueId: v.id, date, age });
+      const far = i >= settings.near_days;
+      if (!far || age >= settings.far_interval_min) due.push({ venueId: v.id, date, age, far });
     });
   }
+  const farTaken = new Map<number, number>();
   // Stable sort: equal ages keep venue then date order.
   return due
     .sort((a, b) => (a.age === b.age ? 0 : b.age > a.age ? 1 : -1)) // not b - a: Infinity - Infinity is NaN
+    .filter(({ venueId, far }) => {
+      if (!far) return true;
+      const n = (farTaken.get(venueId) ?? 0) + 1;
+      farTaken.set(venueId, n);
+      return n <= MAX_FAR_PER_RUN;
+    })
     .map(({ venueId, date }) => ({ venueId, date }));
 }
 

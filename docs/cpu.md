@@ -25,20 +25,24 @@ Visitors never wait on a check; the page only reads what's already saved.
 
 ## Current numbers
 
-CPU per check, from the 4:45 AM Manila run on 2026-12-22 and forced checks later that morning:
+Production checks from 2026-12-22 06:00 to 2026-12-24 01:40 Manila, before the cap on later days (below). Clean checks only; median CPU, with the 90th percentile in brackets:
 
-| Venue | Reader | CPU per check |
-|---|---|---|
-| HomeCourt | homecourt | 14–33 ms |
-| ATP Arena | picklebuddy | 19.6 ms |
-| Dinkside | rezerv | 10.4 ms |
-| Paddle Top | paddletop | 9.9 ms |
-| Supreme Court | dulaco | 9.1 ms |
-| Dink Point | dinkpoint | 9.1 ms |
-| Pickle Zone | dinkhubs | 8.2 ms |
-| Pick-A-Ball Zone | picklecourt | 6.2 ms |
+| Venue | Reader | 2 days (most checks) | 7 days (hourly catch-up) |
+|---|---|---|---|
+| Supreme Court | dulaco | 18.7 ms (27.3) | 58.7 ms (67.4) |
+| ATP Arena | picklebuddy | 10.9 ms (16.2) | none in this window |
+| HomeCourt | homecourt | 9.9 ms (13.8) | 17.2 ms (22.3) |
+| Pickle Labs | pickleconnect | 9.3 ms (15.2) | 10.8 ms (17.4) |
+| Dink Point | dinkpoint | 6.8 ms (9.5) | 15.4 ms (17.8) |
+| Panabo Dink House | picklecourt | 6.3 ms (12.3) | 13.4 ms (24.6) |
+| Dinkside | rezerv | 6.2 ms (10.2) | 17.4 ms (30.9) |
+| Pickle Zone | dinkhubs | 5.3 ms (8.8) | 18.4 ms (22.9) |
+| Paddle Top | paddletop | 4.9 ms (5.9) | 11.1 ms (15.1) |
+| Pick-A-Ball Zone | picklecourt | 4.1 ms (6.2) | 10.6 ms (15.3) |
 
-The same check can vary by 10 ms or more between runs, depending on whether it lands on a warm copy of the Worker or a fresh one. Compare several runs, never one against one.
+All 1,810 invocations in that window succeeded; none was stopped for CPU.
+
+The day count drives the cost: a 7-day check costs up to three times a 2-day one. The same check also varies by 10 ms or more between runs, depending on whether it lands on a warm copy of the Worker or a fresh one. Compare medians over many runs, never one against one.
 
 ## What we changed
 
@@ -52,6 +56,10 @@ The same check can vary by 10 ms or more between runs, depending on whether it l
 | ATP Arena reads a week per request | #30 | 9 requests per check; 54.4 → 19.6 ms per check |
 | Save a check's days in one D1 batch | #32 | Fewer D1 round trips; no clear CPU change once run-to-run noise is counted |
 | Fingerprint snapshots and skip unchanged days | #33, reverted in #34 | 33 vs 32 ms; not worth an extra read and hashing |
+| At most two later days (days 3 to 7) per venue per run | `perf/cap-later-days` | A check reads 4 days at most instead of 7; every later day is still read hourly. Cold local run, reader only: Panabo Dink House 5.5 → 3.9 ms |
+| Pickle Labs asks only for booked sessions | `perf/cap-later-days` | Sessions reply 41 → 9 KB; cold local run, reader only: 5.2 → 3.9 ms for 2 days |
+
+Also tried: saving PickleCourt's facility id to skip the `/businesses` lookup. No measurable gain locally, so not done.
 
 ## HomeCourt
 
@@ -68,9 +76,9 @@ Profiling HomeCourt's check in the local Workers runtime (Chrome DevTools profil
 
 The rest is per-invocation runtime work: fetching and handling the page, headers, the D1 client, logging.
 
-Forced production checks, back to back: 2 days 24 ms and 18 ms, 7 days 26 ms and 14 ms. The number of days checked doesn't drive the cost.
+An earlier version of this page said the day count doesn't matter, from four forced checks (2 days 24 and 18 ms, 7 days 26 and 14 ms). Two days of scheduled checks show it does; see Current numbers.
 
-So there's little left to cut in our code. HomeCourt costs more than the others mainly because its page is large, while the other sites return short JSON.
+HomeCourt's 2-day checks cost more than most because its page is large, while most other sites return short JSON.
 
 ## Options if it becomes a problem
 
