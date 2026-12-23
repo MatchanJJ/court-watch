@@ -57,6 +57,22 @@ describe('picklecourt reader', () => {
     expect(slotAt(days, 'Court # 1', '2026-12-22T12:00')?.status).toBe('closed');
   });
 
+  it.each([
+    'pending_verification',
+    'reserved_temporarily',
+    'payment_retry',
+    'payment_rejected',
+    'internal',
+  ])('counts %s as booked', async (status) => {
+    const body = mutate(availability, (d) => {
+      (
+        d as { data: { courts: { slots: { status: string }[] }[] } }
+      ).data.courts[0]!.slots[3]!.status = status;
+    });
+    const days = await picklecourt.fetchDay(v, '2026-12-22', routes(body));
+    expect(slotAt(days, 'Court # 1', '2026-12-22T11:00')?.status).toBe('booked');
+  });
+
   it('fails as changed on an unknown status or an ambiguous facility', async () => {
     const odd = mutate(availability, (d) => {
       (

@@ -18,7 +18,7 @@ const Availability = z.object({
         slots: z.array(
           z.object({
             time: z.string().check(z.regex(/^\d{2}:\d{2}$/)),
-            status: z.enum(['available', 'booked', 'held', 'past']),
+            status: z.enum(['available', 'booked', 'held', 'past', 'closed']),
             price_php: z.number(),
           }),
         ),
@@ -26,12 +26,13 @@ const Availability = z.object({
     ),
   ),
 });
-// 'held' is someone mid-booking; 'past' is an hour already gone today.
-const STATUS: Record<'available' | 'booked' | 'held' | 'past', SlotStatus> = {
+// 'held' is someone mid-booking; 'past' is an hour already gone today; 'closed' is a venue closure.
+const STATUS: Record<'available' | 'booked' | 'held' | 'past' | 'closed', SlotStatus> = {
   available: 'open',
   booked: 'booked',
   held: 'booked',
   past: 'closed',
+  closed: 'closed',
 };
 
 export const paddletop: Reader = {

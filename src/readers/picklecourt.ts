@@ -10,7 +10,18 @@ const API = 'https://api.picklecourt.ph/api';
 const Businesses = z.object({
   data: z.array(z.object({ facilities: z.array(z.object({ id: z.number() })) })),
 });
-const STATUSES = ['available', 'booked', 'blocked', 'open_play', 'unavailable'] as const;
+const STATUSES = [
+  'available',
+  'booked',
+  'blocked',
+  'open_play',
+  'unavailable',
+  'pending_verification',
+  'reserved_temporarily',
+  'payment_retry',
+  'payment_rejected',
+  'internal',
+] as const;
 // Zod drops every other field, including block_reason, which can hold the booker's name.
 const Availability = z.object({
   data: z.object({
@@ -30,12 +41,18 @@ const Availability = z.object({
   }),
 });
 // The statuses the site's own CourtGrid knows. 'blocked' covers private events and maintenance.
+// A payment being held, checked or retried is someone else's booking, so it counts as booked.
 const STATUS: Record<(typeof STATUSES)[number], SlotStatus> = {
   available: 'open',
   booked: 'booked',
   blocked: 'booked',
   open_play: 'booked',
   unavailable: 'closed',
+  pending_verification: 'booked',
+  reserved_temporarily: 'booked',
+  payment_retry: 'booked',
+  payment_rejected: 'booked',
+  internal: 'booked',
 };
 
 export const picklecourt: Reader = {

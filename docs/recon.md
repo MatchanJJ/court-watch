@@ -97,9 +97,9 @@ Added 2026-12-22 at Mark's request.
 
 - **Public slots:** yes, a booking grid on https://paddle-top-website.pages.dev/, no login. 4 courts.
 - **Feed:** Supabase RPC `POST https://ofznfywgvkwlvxzahezd.supabase.co/rest/v1/rpc/get_court_availability` with body `{"p_date":"YYYY-MM-DD"}`. The `apikey` and Bearer are the site's public publishable key from its JavaScript.
-  - Returns `{configured, hourly_rate_php, hold_duration_minutes, courts: [{court_id, court_name, slots: [{time: "HH:MM", status: "available"|"booked"|"held"|"past", price_php}]}]}`. No personal data.
+  - Returns `{configured, hourly_rate_php, hold_duration_minutes, courts: [{court_id, court_name, slots: [{time: "HH:MM", status: "available"|"booked"|"held"|"past"|"closed", price_php}]}]}`. No personal data.
   - A GET is refused ("cannot execute UPDATE in a read-only transaction"). The function also tidies up expired holds, so it only takes POST. The site's own page makes the same call for every visitor, and the reader never creates a hold.
-  - `held` (someone mid-booking) maps to booked. `past` maps to closed.
+  - `held` (someone mid-booking) maps to booked. `past` maps to closed, and so does `closed` (a venue closure, first seen for Dec 24, 20:00 on).
 - **Slot length:** 60 min, 08:00 to 23:00 (closes 24:00). Prices: ₱200 before 16:00, ₱300 from 16:00 (seen 2026-12-22).
 - **Booking link:** the home page; there's no dated link.
 - **Terms:** none found. robots.txt isn't a real file: the app returns its own page for it, so there's no restriction.
@@ -114,7 +114,7 @@ Added 2026-12-22 at Mark's request.
 - **Feed:**
   - `GET /businesses` with `Origin: https://<venue site>` lists only that venue, with its `facilities[].id` (27 here). Without the Origin it lists all 68 venues on the platform.
   - `GET /availability?facility_id=27&date=YYYY-MM-DD` → `{data: {rate_periods, courts: [{court_id, court_name, status, slots: [{time: "HH:MM", status, price}]}]}}`.
-  - Slot statuses in the site's CourtGrid code: `available`, `booked`, `blocked`, `open_play`, `unavailable`. `blocked` carries `block_reason` (it held a booker's name) and `block_category` (`private_event`). The reader drops those fields and the fixture has the name redacted.
+  - Slot statuses in the site's CourtGrid code: `available`, `booked`, `blocked`, `open_play`, `unavailable`, `pending_verification`, `reserved_temporarily`, `payment_retry`, `payment_rejected`, `internal`. Only `available` maps to open; `unavailable` maps to closed and the rest to booked. `blocked` carries `block_reason` (it held a booker's name) and `block_category` (`private_event`). The reader drops those fields and the fixture has the name redacted.
   - `/disabled-dates?facility_id=` lists the blocks too; not needed, since availability already applies them.
 - **Hours:** vary by weekday (Sun–Thu 08:00–24:00, Fri 08:00–17:00, Sat 18:00–24:00); the feed returns only real slots. Prices ₱200, ₱250 from 17:00.
 - **Booking link:** `/book`; there's no dated link.
