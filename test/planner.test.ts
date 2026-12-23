@@ -24,17 +24,33 @@ describe('manila()', () => {
 });
 
 describe('planChecks', () => {
-  it('checks today and tomorrow every run, days 3 to 7 only when never read', () => {
-    const due = planChecks(input());
-    expect(due.map((d) => d.date)).toEqual([
-      '2026-12-22',
-      '2026-12-23',
-      '2026-12-24',
-      '2026-12-25',
-      '2026-12-26',
-      '2026-12-27',
-      '2026-12-28',
-    ]);
+  it('checks today and tomorrow every run, plus at most two later days per venue', () => {
+    const due = planChecks(input({ venues: [{ id: 1 }, { id: 2 }] }));
+    const four = ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25'];
+    for (const id of [1, 2])
+      expect(due.filter((d) => d.venueId === id).map((d) => d.date)).toEqual(four);
+  });
+
+  it('still reads every later day once an hour', () => {
+    const lastSuccess = new Map<string, Date>();
+    const reads = new Map<string, number>();
+    // Runs 0-2 fill a new venue; the next 4 hours are the steady state.
+    for (let run = 0; run < 19; run++) {
+      const now = new Date(at('2026-12-22T08:00').getTime() + run * 15 * 60_000);
+      for (const { date } of planChecks(input({ now, lastSuccess }))) {
+        lastSuccess.set(`1|${date}`, now);
+        if (run >= 3) reads.set(date, (reads.get(date) ?? 0) + 1);
+      }
+    }
+    expect(Object.fromEntries(reads)).toEqual({
+      '2026-12-22': 16,
+      '2026-12-23': 16,
+      '2026-12-24': 4,
+      '2026-12-25': 4,
+      '2026-12-26': 4,
+      '2026-12-27': 4,
+      '2026-12-28': 4,
+    });
   });
 
   it('skips days 3 to 7 read in the last hour, and puts the most overdue first', () => {
@@ -58,13 +74,13 @@ describe('planChecks', () => {
 
   it('checks around the clock, closed hours included', () => {
     for (const t of ['2026-12-22T03:00', '2026-12-22T23:30', '2026-12-22T05:29'])
-      expect(planChecks(input({ now: at(t) }))).toHaveLength(7);
+      expect(planChecks(input({ now: at(t) }))).toHaveLength(4);
   });
 
   it('waits out a venue backoff', () => {
     const health = new Map([[1, { nextCheckAfter: at('2026-12-22T19:10') }]]);
     expect(planChecks(input({ health }))).toHaveLength(0);
-    expect(planChecks(input({ health, now: at('2026-12-22T19:10') }))).toHaveLength(7);
+    expect(planChecks(input({ health, now: at('2026-12-22T19:10') }))).toHaveLength(4);
   });
 });
 

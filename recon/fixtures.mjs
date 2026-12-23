@@ -55,7 +55,7 @@ const SITES = {
     ],
     [
       'sessions.json',
-      `${PC}/sessions?select=court_id,start_time,bookings(status)&facility_id=eq.${PC_FAC}&start_time=gte.${D}T00:00:00%2B08:00&start_time=lt.${PC_TO}T00:00:00%2B08:00&order=start_time.asc`,
+      `${PC}/sessions?select=court_id,start_time,bookings!inner(status)&bookings.status=in.(confirmed,checked_in)&facility_id=eq.${PC_FAC}&start_time=gte.${D}T00:00:00%2B08:00&start_time=lt.${PC_TO}T00:00:00%2B08:00&order=start_time.asc`,
       pcHeaders,
     ],
   ],

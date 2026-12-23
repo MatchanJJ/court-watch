@@ -67,7 +67,9 @@ beforeEach(async () => {
 describe('runChecks', () => {
   it('saves a snapshot per date and logs ok checks', async () => {
     const id = await addVenue();
-    await runChecks(env, NOW, deps());
+    // Two later days per run, so a new venue is complete after three runs.
+    for (const t of ['18:30', '18:45', '19:00'])
+      await runChecks(env, at(`2026-12-22T${t}`), deps());
     const snaps = await env.DB.prepare(
       'select play_date, courts_json from snapshots where venue_id = ? order by play_date',
     )
@@ -93,7 +95,7 @@ describe('runChecks', () => {
     const checks = await env.DB.prepare(
       "select count(*) n from checks where outcome = 'ok'",
     ).first<{ n: number }>();
-    expect(checks!.n).toBe(7);
+    expect(checks!.n).toBe(11); // 4 + 4 + 3
     expect((await health(id))!.failures_in_row).toBe(0);
   });
 
@@ -222,15 +224,7 @@ describe('queued checks', () => {
     const b = await addVenue({ booking_url: 'https://other.dinkhubs.com' });
     const jobs = await planRun(env, NOW);
     expect(jobs.map((j) => j.venueId)).toEqual([a, b]);
-    expect(jobs[0]!.dates).toEqual([
-      '2026-12-22',
-      '2026-12-23',
-      '2026-12-24',
-      '2026-12-25',
-      '2026-12-26',
-      '2026-12-27',
-      '2026-12-28',
-    ]);
+    expect(jobs[0]!.dates).toEqual(['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25']);
     expect(requests).toHaveLength(0); // planning never calls a venue
   });
 
@@ -245,7 +239,7 @@ describe('queued checks', () => {
       CHECKS,
     } as unknown as Env);
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.dates).toHaveLength(7);
+    expect(sent[0]!.dates).toHaveLength(4);
     expect(await env.DB.prepare('select count(*) n from checks').first('n')).toBe(0);
   });
 });
