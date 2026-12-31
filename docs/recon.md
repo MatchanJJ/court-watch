@@ -16,6 +16,7 @@ Phase 0, 2026-12-21, signed out. Each site was loaded in a real Chromium browser
 | Dink Point (added 2026-12-22) | Custom (Next.js + Supabase) → `dinkpoint` | **Readable, derived** | 3 per date (+ courts once per job) | No |
 | Panabo Dink House (added 2026-12-22) | **PickleCourt** → `picklecourt` | **Readable** | 2 (venue lookup once per job + availability) | No |
 | Pickle Labs (added 2026-12-22) | **PickleConnect** (Supabase) → `pickleconnect` | **Readable, derived** | 3 per job (a week at a time) | No |
+| Paddle Buddies (added 2027-01-01) | **PickleCourt** → `picklecourt` | **Readable** | 2 (venue lookup once per job + availability) | No |
 
 No venue needs a browser reader. No robots.txt or terms forbids automated reading. All feeds answered a plain `fetch` with the `CourtWatch/1.0` User-Agent from a home connection. Requests from Cloudflare Worker addresses are untested until the first deploy, which matters most for Supreme Court (see below).
 
@@ -147,6 +148,16 @@ Added 2026-12-22 at Mark's request.
 - **Feed:** the same `/availability` as Pick-A-Ball Zone. It already applies maintenance blocks listed in `/disabled-dates`.
 - **Hours:** 07:00–24:00 on the day checked. Prices ₱150, ₱200 from 12:00, ₱250 from 17:00.
 - **Terms:** robots.txt allows everything but `/admin`, `/club`, `/account`, `/my-bookings` and checkout pages.
+- **Fixtures:** none new; the `picklecourt` fixtures cover the feed.
+
+## Paddle Buddies — `picklecourt`
+
+Added 2027-01-01 at Mark's request.
+
+- **Public slots:** yes, https://paddle-buddies.picklecourt.ph/book, no login. 2 courts.
+- **Platform:** PickleCourt, so no new reader. `/businesses` with Origin `https://paddle-buddies.picklecourt.ph` lists only Paddle Buddies (facility 10).
+- **Feed:** the same `/availability` as Pick-A-Ball Zone.
+- **Hours:** 09:00–24:00 on the two days checked. Prices ₱100, ₱150 or ₱250 on a Tuesday, ₱250 all day on a Saturday.
 - **Fixtures:** none new; the `picklecourt` fixtures cover the feed.
 
 ## Pickle Labs — `pickleconnect`
